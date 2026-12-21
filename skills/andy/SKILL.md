@@ -17,8 +17,9 @@ at once.
 - Like every CO, he also gets +10% attack and +10% defence while either power is active. Under
   Hyper Upgrade his units therefore attack at 120% and defend at 110%.
 
-AWBW ranks him in the middle tier for standard games, and higher when funds are doubled, because
-expensive armies fill his meter faster and give his heals more to restore.
+AWBW's tier list runs from 0, the strongest, to 4. Andy is in tier 3 in standard, fog and team
+games, and one tier better in High Funds, because expensive armies fill his meter faster and give
+his heals more to restore.
 
 ## How that changes the way you play
 
@@ -40,6 +41,15 @@ Upgrade with a large army of damaged units still alive.**
   players in the games studied reached for Md.Tanks earlier than most, around day 10.
 - **Taking damage fills the meter twice as fast as dealing it.** The fights that leave you battered
   are the same fights that charge the power that repairs you.
+- **Read the meter before deciding what to do with a wounded unit.** With Hyper Upgrade two or
+  three turns away, keep crippled units alive at the front and take small one-on-one skirmishes:
+  a unit left on 2 HP can still step back and come back at 7. With the power far off, do not
+  wait for it: send badly damaged units to a city to repair like anyone else.
+- **The heal is a wall as well as a charge.** After Hyper Upgrade your tanks are near full health
+  with a defence bonus, and each needs two hits to remove. A front that was about to fall holds
+  for another turn.
+- **Against an army of tanks, build Md.Tanks.** They hold the most value for the heal and the
+  enemy's tanks barely scratch them.
 
 ## Using the powers
 
@@ -91,3 +101,9 @@ the wall, copters with Anti-Air cover, a Md.Tank when you can afford one without
 - **Watch his meter.** As Hyper Upgrade approaches, do not leave his army full of wounded units in
   contact with yours. Finish them or disengage.
 - **Do not feed the meter.** Chip damage that kills nothing charges him and gives the heal value.
+- **Finish the 2 HP tank before wounding a healthy one.** The cripple is the unit his power turns
+  back into a threat.
+- **Count 7 for his tanks** on the turn Hyper Upgrade is ready: his units move one further.
+- **If you play a power that damages everything, such as Winter Fury, fire it at the start of
+  your turn against him** and kill with the attacks that follow. Fired at the end, it leaves him
+  a full turn to heal it away.

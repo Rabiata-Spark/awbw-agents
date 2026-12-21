@@ -120,5 +120,57 @@ written when the harness first played a four-player team game with fog on AWBW.
 - **The advice under "What follows from them" is reasoning from those rules, not something
   measured in games.** No fog game has been studied or played to the end yet. Treat it as a
   starting point to test.
+- **Second pass, from a research sweep of written sources** (15 pages read; Reddit, the Fandom
+  wikis and Wars Wiki refused automated reading, and three fog videos were found but could not
+  be read): the Recon advice, the count-before-you-commit rule and the capture-delay trick come
+  mainly from one annotated fog game by a strong player and two community guides, so they rest on
+  thin evidence. Sonja's effects and the CO tiers come from AWBW's own CO pages. That air units
+  are not hidden by woods, and that a hidden shooter is not revealed, were checked in AWBW's game
+  script. Good written fog material is scarce; most expert knowledge seems to be in videos and
+  the community's Discord.
 - Still unverified: whether an ally's APC resupplies you, whether you repair on an ally's
   property, and what happens to a routed teammate's properties.
+
+## High funds, air, sea, team games and free-for-alls (added December 2026)
+
+Two research sweeps of written sources fed the "High funds, air and sea" section of the general
+skill and the new parts of the Teammates skill.
+
+- **Checked against this project's verified AWBW data:** every damage number, unit cost and fuel
+  figure in the high-funds section.
+- **From AWBW's own pages** (CO page, tier list, guide, league information, changelog): the High
+  Funds format, the tier changes, Eagle's bonuses, that an HQ capture hands over properties, that
+  an eliminated team mate's properties can be captured, the 50-unit default, and that properties
+  repair only their owner's units (this last one from wiki excerpts, so medium confidence).
+- **Reasoned, not measured:** the day-by-day build advice for high funds, the Anti-Air ratio, and
+  the heavy-unit advice. No written high-funds guide by a strong current player was found. One
+  source is a 2011 blog post about test games.
+- **General multiplayer strategy, not AWBW-specific:** most of the free-for-all advice. The only
+  AWBW-specific record found was a written commentary on one four-player game, which supplied the
+  over-expansion, leader-gets-attacked, HQ-versus-rout and base-blocking points.
+- **Not read:** about fifteen relevant YouTube videos were found (high-funds league games, team
+  tournament casts, fog games) but none had a transcript the researchers could reach, and Reddit,
+  the Fandom wikis and several forums refused automated reading. A person, or a browser session,
+  reading those videos' captions is the obvious next source.
+
+## Expert review of the general skill and the three CO skills (added December 2026)
+
+Two more research sweeps reviewed the general skill and the Andy, Olaf and Max skills against
+what strong players have written. The main sources were posts by experienced AWBW players on an
+old community forum (strategy guides, two worked analyses of when to attack, a jointly written
+game analysis, a guide to Olaf), AWBW's own CO, tier and terrain pages, and two old tier lists.
+
+- **Changed because the review found it wrong:** the order of attacks within a turn (open with the
+  unit that takes least back, finish with the valuable one), the blanket advice against using a
+  small power, and "one Anti-Air per copter".
+- **Added as rules of thumb from named players' analysis:** the two-thirds rule and the value of
+  the first strike, strong side and weak side, counting healthy tanks per front, stepping back to
+  gain a turn, boxing in a strong unit, the repair thresholds, buying meter, and attacking before
+  Winter Fury. These are single-source and partly old (2011 to 2021); none has been measured in
+  this project's own games.
+- **Checked against this project's verified data:** snow movement costs, and every number in the
+  new Max table of what each power destroys.
+- **Left out:** advice on joining units and on loading transports, which agents cannot do yet, and
+  anything the sources stated only for the cartridge games.
+- **Still missing:** commentary by current top players. About thirty relevant videos were found
+  across the five sweeps and none could be read.

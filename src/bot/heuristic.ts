@@ -101,7 +101,7 @@ function assignCaptures(ctx: Ctx): void {
   const capturers = ctx.mine.filter(i => UNITS[s.units[i]!.type].capture);
   const props: number[] = [];
   for (let i = 0; i < ctx.n; i++) {
-    if (!TERRAIN[s.terrain[i]].prop || (s.owner[i] >= 0 && allied(s, s.owner[i], me))) continue;
+    if (!TERRAIN[s.terrain[i]].prop || (s.owner[i] >= 0 && s.alive[s.owner[i]] && allied(s, s.owner[i], me))) continue;
     const o = s.units[i];
     if (o && o.owner === me && !UNITS[o.type].capture) continue;
     props.push(i);

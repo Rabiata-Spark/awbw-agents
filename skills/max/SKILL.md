@@ -19,7 +19,9 @@ that way.
   attack figures are 140% under Max Force and 160% under Max Blast.
 
 The bonus covers tanks of every size, B-Copters, Anti-Air, Recons, Fighters, Bombers and direct
-ships. It does not cover Infantry or Mech. AWBW ranks him in the second tier for standard games.
+ships. It does not cover Infantry or Mech. AWBW's tier list runs from 0, the strongest, to 4. Max is
+in tier 2 in standard, fog and High Funds games, and drops to tier 3 in team games and
+free-for-alls, where a wall with guns behind it is easier to build than to charge.
 
 ## What the numbers mean
 
@@ -32,6 +34,21 @@ Average damage, full health against full health, defender on a plain:
 | B-Copter on Tank | 53% | 63% | 73% | 83% |
 | Md.Tank on Tank | 80% | 95% | destroyed | destroyed |
 | Tank on Md.Tank | 17% | 20% | 23% | 25% |
+
+**What the powers do and do not kill** (full health against full health):
+
+| Attack | Max | Max Force | Max Blast |
+| --- | ---: | ---: | ---: |
+| Tank or B-Copter on Infantry on a road | 90-99% | destroyed | destroyed |
+| Tank or B-Copter on Infantry on a plain | 81-89% | 94-102% | destroyed |
+| Tank on Infantry in a city | 63-69% | 73-79% | 84-90% |
+| Tank on Tank on a road | 66-75% | 77-86% | 88-97% |
+| Anti-Air on Bomber | 90-99% | destroyed | destroyed |
+
+So Max Force is the power that removes Infantry in the open with one unit each, which is how a
+wall comes down. Not even Max Blast destroys a healthy Tank with one Tank, or Infantry in a city
+with one Tank: those still need two attackers. And his Anti-Air all but destroys a Bomber alone,
+which no other CO's does.
 
 Two things follow.
 
@@ -64,6 +81,12 @@ developed.**
   make it dangerous with tanks beside it that punish anything coming close.
 - **Break walls with a Md.Tank.** Yours does 95% to a tank day to day and destroys one outright
   under either power.
+- **Bombers are your artillery.** Where another CO would add guns, add a Bomber once income
+  allows. It gets the full bonus, reaches over the wall, and punishes an enemy who is short of
+  Anti-Air. Without air support you have no way to hurt Mechs, guns and heavy tanks behind a
+  wall.
+- **Pick the map side that lets tanks switch fronts.** You lose much of your edge on very large
+  maps, at chokepoints and where the fronts cannot reinforce each other.
 - **Mind your infantry.** Your foot soldiers are ordinary. The wall is no stronger than anyone
   else's, and you need it more, because your valuable units stand at the front.
 
@@ -106,4 +129,7 @@ the enemy placed just outside 6.
   only attacks are into a wall, and yours are into his tanks.
 - **Stay out of his extended reach when the meter is charged.** Count 7 for his tanks under Max
   Force and 8 under Max Blast, and keep your indirects and Anti-Air further back than usual.
+- **Build Mechs.** They cost 3000 and hit a tank as hard as a tank does. A Mech on a city or a
+  mountain costs him more to remove than it cost you. An Infantry screen backed by Mechs,
+  Artillery and Rockets, with a Md.Tank to plug gaps, is the standard answer.
 - **Once you have indirects in place, push.** A Max who has not won by then is usually losing.

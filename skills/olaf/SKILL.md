@@ -18,8 +18,10 @@ moves freely.
   start of your next turn.
 - Like every CO, he gets +10% attack and +10% defence while either power is active.
 
-AWBW ranks him in the second tier for standard games. That is almost entirely Winter Fury, one of
-the strongest super powers in the game.
+AWBW's tier list runs from 0, the strongest, to 4. Olaf is in tier 2 in standard, fog and team
+games and tier 1 in High Funds. That is almost entirely Winter Fury, one of the strongest super
+powers in the game. Winter Fury cannot destroy a unit: it leaves a sliver of health, and you
+finish the job with attacks.
 
 ## What snow does to the enemy
 
@@ -35,7 +37,9 @@ Snow lasts through the enemy's whole next turn. During it:
 | Ships | 2 per sea tile. |
 
 **Roads, cities, bases and shoals cost land units the same as ever.** An enemy on a road network
-is barely slowed. Look at where their units stand before deciding what the snow will buy you.
+is barely slowed. Mechs pay extra only on mountains, and tanks pay no more in woods than they
+always do, so snow bites hardest on plains: an army of Mechs, or one fighting in forest, loses
+little. Look at where their units stand before deciding what the snow will buy you.
 
 Your own units move as if the weather were clear. For one full turn cycle you can reach them and
 they cannot reach you, cannot retreat, and cannot bring up reinforcements.
@@ -50,6 +54,15 @@ the game in the two turns that follow.**
   turn. It does nothing for units that are dead or far away.
 - A balanced army works. You can lean a little towards artillery: in snow the enemy cannot close
   the distance to it or escape its range.
+- **Play a strong side and a weak side.** On the front nearer your bases, mass tanks and fast
+  units and accept even trades, which also charge the meter. On the other, hold with at least two
+  Artillery, tanks and an Anti-Air, and refuse even trades.
+- **Copters gain from your snow.** Enemy air crawls at half speed while yours flies normally, so
+  your B-Copters cannot be caught on those turns.
+- **Against Max, build Artillery.** He has none worth the name and must charge it.
+- **Against Eagle, Winter Fury has to break his army in one turn.** Hit his vehicles and aircraft
+  before his Infantry, and do not trade it down to a Blizzard. Do not try to out-build him in the
+  air.
 - Prefer to fight on open ground, plains and woods, where snow bites. A front that runs along a
   road gives the power much less.
 - If rain is possible, because the game has random weather or the enemy is Drake, treat rainy
@@ -61,7 +74,7 @@ the game in the two turns that follow.**
 Winter Fury and none used Blizzard. The first came around day 12 or 13 and a second around day 16.
 On those turns they made 12 to 21 attacks with 3 to 8 kills, about double a normal turn.
 
-Fire it at the **start** of your turn, then attack with everything:
+The usual way is to fire it at the **start** of your turn, then attack with everything:
 
 - Every enemy unit is 2 HP down before you shoot. A tank at 8 HP dies to two tank hits with room to
   spare, and units already damaged die to one. Kills that needed three attackers need two.
@@ -70,7 +83,21 @@ Fire it at the **start** of your turn, then attack with everything:
   repair, their reinforcements arrive a turn late, and their air units crawl.
 - Next turn you attack again, against an army that has not been able to reorganise.
 
+**The other order.** Some strong Olaf players attack first and fire Winter Fury last. Attacks made
+before the power charge the meter, and nothing charges while a power is active, so the second
+Winter Fury comes sooner. The enemy then spends their whole turn 2 HP down and stuck in snow. Do
+this only when your attacks are good enough without the 2 HP. **Never do it against Andy or
+Hawke**, who can heal the damage on their own turn: against them, fire first and kill.
+
 Get the most from it:
+
+- **Kill Infantry on the Winter Fury turn too.** A foot soldier on 8 HP captures more slowly, and a
+  dead one does not capture at all.
+- **After the first one, keep the pressure on.** Deny repairs and keep forcing fights. The second
+  Winter Fury arrives faster than the first, around four days later in the games on record.
+- **You can pay to bring it forward.** Strong Olaf players have given up a Tank or a copter in a
+  slightly bad trade to reach Winter Fury a day sooner. Worth it only when the power then breaks
+  a front.
 
 - Wait until the enemy army is committed and near yours. Two HP off units you cannot reach changes
   little.
@@ -107,5 +134,8 @@ If none of those is true, keep charging.
 - **Stay on roads.** Units on roads keep their movement.
 - **Bait the Blizzard.** Making him spend 3 stars on a Blizzard that achieves little pushes Winter
   Fury back and raises its price.
+- **Do not let him buy meter.** He will offer trades that are slightly bad for him to reach
+  Winter Fury sooner. Killing a cheap unit of his is fine; a long exchange of damage is what he
+  wants.
 - **Punish the turn after.** Once the snow ends he is average again with an army that is often
   overextended and a meter that starts from zero.

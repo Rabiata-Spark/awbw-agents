@@ -19,20 +19,24 @@ applies. This skill covers what changes when you have allies.
 - **In fog, a team shares its sight.** You see everything your teammate's units and properties
   see, on their turn and on yours. One player's Recon scouts for both.
 - You command only your own units and spend only your own funds. You cannot capture a teammate's
-  property.
+  property while they are in the game. Once a teammate is out, their properties can be captured
+  by anyone, you included.
+- **A teammate's properties do not repair or resupply your units.** Only your own do.
 - **Turn order is fixed by country**, not by team. Look at it before the game starts. If you and
   your teammate move one after the other, the enemy gets no turn between you. If an enemy moves
   between you, they do. This single fact shapes most of your coordination.
 - **Weather hits everyone.** Snow or rain from a CO power slows allies as well as enemies. Only the
   CO who is immune to it is spared.
-- In games with more than two players, capturing an HQ hands that player's properties to the
-  capturer instead of ending the game. Knocking out one opponent can therefore double your income.
-- A player who runs out of time is removed. A teammate's clock is your problem too.
+- In games with more than two players, capturing an HQ hands all of that player's properties to
+  the capturer instead of ending the game. Knocking out one opponent that way can double your
+  income. **Destroying all their units does not hand anything over:** their properties stay on
+  the map and have to be captured one by one. When you can choose, take the HQ.
+- **Never lose your last unit.** A player with no units left is out, whatever they own.
+- A player who runs out of total time forfeits. A teammate's clock is your problem too.
 
-Some team rules are not documented clearly: whether an ally's APC resupplies you, whether you
-repair on an ally's property, and what happens to the properties of a teammate who is routed
-rather than captured. **Test these in the first turns of a game, or ask your teammate,
-before a plan depends on them.**
+Not settled: whether a teammate's APC or Black Boat services your units (AWBW's wording says
+"of its own army", so assume not), and whether you can load into a teammate's transport. Do not
+build a plan on either.
 
 ## Before day 1: agree the plan
 
@@ -50,6 +54,29 @@ Five minutes here is worth more than any clever move later.
    who can live with it.
 5. **A tripwire.** Agree what counts as an emergency, such as "I have lost my forward base" or "two
    Md.Tanks are coming at me", so that asking for help is quick and nobody waits too long.
+
+## When you cannot talk
+
+Often you have no chat, or your teammate is an agent that sees only the board. Then the board is
+the conversation. You can see their units, their properties, their funds, their power meter and
+what changed since your last turn. Play so that they can read you, and read them:
+
+- **Your front is the enemy nearest your own HQ and bases.** Fight there first. Do not march
+  across the map on day 2 because the other front looks more interesting.
+- **The nearer Infantry takes a contested property.** If your teammate's Infantry is closer to a
+  neutral city, or already standing on it, leave it and go to the next one.
+- **The second mover finishes.** If you move after your teammate, look first for enemy units they
+  damaged and destroy those before starting anything new. If you move before them, damage the
+  units their army can reach, not units only you can see the point of.
+- **Read their last turn.** Where their strongest units moved is where they mean to fight. What
+  they built tells you what they are afraid of; do not build the same answer twice.
+- **Read their meter.** A teammate one attack from a full power will use it next turn. Set up so
+  that your own attacks land on the same enemy units that turn.
+- **Be predictable.** Keep to your front, keep your wall where it was, and change plan only when
+  the board has clearly changed. A teammate cannot support a plan they cannot guess.
+- **Help without being asked** when you see three things together: your teammate's front has lost
+  units two turns running, the enemy has more units there than they do, and you have fast units
+  your own front can spare.
 
 ## Use the turn order
 
@@ -74,7 +101,8 @@ both of their turns. One row of infantry is not enough.
 ## Fight the 2-on-1
 
 - **Hit the weaker opponent.** Removing one enemy army is worth more than damaging two. Once one
-  opponent has collapsed, the other faces two armies and usually cannot hold.
+  opponent has collapsed, the other faces two armies and usually cannot hold. The exception: if
+  one enemy is strong enough to beat both of you, both of you fight that one now.
 - **Hold with the other army.** While one of you pushes, the other only has to not lose. Trade
   space for time, stay on good terrain, keep the wall.
 - **After the collapse,** do not trade evenly with the remaining enemy. You have twice the
@@ -89,8 +117,10 @@ that was collapsing when you sent them is gone when they get there.
 - Send what your own front can spare. Emptying your side to save theirs loses both.
 - Often the best help is pressure. An attack on the enemy who is beating your teammate forces
   that enemy to pull units back, without your units travelling anywhere.
-- If a front cannot be saved, say so, fall back to defensible ground, and make the enemy pay for
-  every property while your teammate wins elsewhere.
+- **Join a teammate's fight as soon as you can reach it.** An enemy who finishes your teammate
+  turns on you next, two against one.
+- If a front cannot be saved, fall back to defensible ground and lose slowly. Every turn you
+  survive keeps an enemy army busy while your teammate wins elsewhere.
 
 ## Stay out of each other's way
 
@@ -126,11 +156,40 @@ start with a problem nobody mentioned.
   because your damaged units come back at once with extra movement and attack.
 - **Olaf** is powerful and awkward. Winter Fury's 2 HP on every enemy unit is the best opener in
   the game for a teammate who moves right after you: everything they attack is already weakened.
-  But his snow slows your allies too, air units worst of all. Warn them a turn ahead, use it when
-  your teammate's units are already where they need to be, and never when they are mid-advance.
+  But his snow slows your allies too, and the teammate who moves right after you is the one it
+  slows. It costs nothing to units that are already in position: indirect units in range fire as
+  usual, and so does anything already next to its target. So use it when your teammate's army
+  is already in contact, and not when their tanks and copters still have ground to cover. In a
+  free-for-all, Olaf looks dangerous and draws attacks.
 - **Max** is the hammer. Let a teammate bring the artillery and rockets he cannot use well, and
   let them break the wall so his tanks and copters reach the units behind it. Time Max Force or Max
   Blast for the turn your teammate has opened the line.
+
+## Many players and free-for-all
+
+With three or more sides, the strongest player does not win; the player the others leave alone
+does. Most of what is known here comes from general multiplayer strategy and one recorded
+four-player AWBW game, so treat it as a starting point.
+
+- **Do not look like the leader.** The player who is visibly ahead gets attacked by everyone
+  else. Grow steadily and stay a little behind the front runner until late.
+- **Do not over-expand.** Taking every contested city puts you on several fronts at once, each
+  held by Infantry. Take what you can defend with real units.
+- **Let others fight.** Two neighbours at war weaken each other. Stay out, build, and arrive
+  when one of them is failing.
+- **Before you attack a neighbour, look at your other neighbours.** Attack only when they are
+  busy with someone else, or you will be hit from behind.
+- **If one player could beat any two others together, everyone must fight that player now.**
+  Waiting hands them the game.
+- **Capture the HQ, do not rout.** The HQ gives you every property the player owned. Destroying
+  their last unit gives you nothing and leaves their land for whoever walks in.
+- **Check who profits before a late kill.** Removing a weak player can hand their neighbour an
+  open flank and the win.
+- **Block bases.** A unit standing on an enemy's base stops it building. In a long game with many
+  players this is one of the strongest things a cheap unit can do.
+- **Keep one unit safe at home.** Being routed while your army is away ends your game.
+- **Big games are slow.** With twelve players a single day can take a long time, and players drop
+  out. A player who is gone leaves properties to capture: be the nearest.
 
 ## Common ways teams lose
 

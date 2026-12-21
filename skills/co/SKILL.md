@@ -71,11 +71,22 @@ ground first, or use the extra infantry to capture sooner.
 
 ## Spending
 
+The numbers here are for standard games at 1000 funds per property. When the game pays 2000 or
+more, read "High funds, air and sea" below: several of these rules turn round.
+
 - **Spend all of it, every turn, from every base.** Unit count is an advantage in itself. With 1000
   funds per property this means a lot of infantry, and that is correct. Infantry capture, shield,
   block and kill other infantry.
 - **Answer a new enemy unit at once.** A copter appears: build Anti-Air. Their first tank: build
   yours. An unanswered unit takes free attacks every turn until you fix it.
+- **One Anti-Air per front, not one per copter.** An Anti-Air covers every tile it can reach in a
+  turn, so one, standing beside a tank, guards a whole front. If more enemy copters come to that
+  front, answer them with copters of your own. Copter against copter is won by whoever shoots
+  first, because air units get no terrain defence. Do not buy an Anti-Air where fresh enemy
+  tanks are near and you have none: it will only feed them.
+- **Income counts only once it is units.** At the end of your turn, if you hold 1000 or more and
+  a base is empty, you have wasted a unit. A player who spends everything out-grows a richer one
+  who banks.
 - **Do not save without a reason.** Leaving a base empty to afford something bigger costs unit
   count now. It is worth it only when the bigger unit solves a problem cheaper units cannot.
 - **Heavy units come late and stay rare.** About a third of strong players build a Md.Tank at all,
@@ -99,7 +110,7 @@ Damage below is the average for a full-health unit attacking a full-health unit 
 | Mech | 3000 | Slow, but hits tanks as hard as a tank does. Good on forward properties and mountains. |
 | Recon | 4000 | Fast infantry harasser. Useless once a tank arrives. Mostly a fog unit. |
 | Rocket | 15000 | Artillery with 3–5 range. Outranges artillery but is slow off roads. |
-| Fighter, Bomber | 20000, 22000 | Late answers: a fighter kills copters and bombers, a bomber does 89% to a Md.Tank. |
+| Fighter, Bomber | 20000, 22000 | Late answers at standard funds: a fighter kills copters and bombers, a bomber does 89% to a Md.Tank. Early units in high funds. |
 
 **The triangle.** Tank beats Anti-Air. Anti-Air beats B-Copter. B-Copter beats Tank. Most midgame
 decisions are about having the right corner of this triangle in the right place. A copter with no
@@ -131,6 +142,45 @@ You must be able to estimate a fight before you take it.
   strong play destroy their target.
 - **Value the trade in funds.** Damage dealt times the target's cost, against damage taken times
   yours. Anti-Air into a tank deals about 1800 and takes about 4000. Do not.
+
+## When to fight
+
+These rules of thumb come from strong players' written analysis. Count before you attack.
+
+- **The two-thirds rule.** Count the units on each side that will take part in a fight. Attack if
+  the units you can strike first with this turn are at least two thirds of the enemy's. With
+  fewer, hold and stand outside their reach.
+- **First strike is worth about a quarter of an army.** Shooting first leaves the enemy answering
+  with damaged units. But it does not rescue a hopeless fight: if their force there is more than
+  1.3 times yours, do not engage even with the first shot. Wall, or step back.
+- **Count healthy tanks per front.** If the enemy has more undamaged tanks than you on a front,
+  you cannot both hold a wall and control the ground there. Build or move tanks to that front
+  before buying anything fancier. Keep a tank in front of every Artillery.
+- **Strong side, weak side.** Count the turns a Tank needs from your bases to the middle of each
+  front. The shorter one is your strong side: match or beat their tank count there and accept
+  even trades. On the weak side refuse even trades, hold the cities, and keep at least two
+  Artillery. Move tanks from the strong side to the weak side if you must, never the other way.
+- **Step back to gain a turn.** If their front is stronger, retreat about three tiles. Your
+  reinforcements now arrive a turn sooner and theirs a turn later, their lead units stand in the
+  open, and you get the first shot.
+- **If you cannot kill, cripple what would hurt you most.** A damaged unit is worth less than its
+  HP suggests: it hits weaker and takes more back. With no kill on offer, put the damage on the
+  unit that would do the most damage next turn, an Artillery, Tank or copter, never spread it
+  over Infantry.
+- **Threat range, exactly.** A direct unit threatens every tile within its movement plus one. An
+  Artillery threatens 2-3 tiles from where it stands now, a Rocket 3-5, because neither can move
+  and fire. End no unit worth 6000 or more inside those ranges unless Infantry block every tile it
+  could be attacked from.
+- **Box in a strong unit.** An enemy Tank or Md.Tank in front of your wall can be surrounded with
+  Infantry on every tile next to it. It cannot move to anything behind them and must spend its
+  attack on a foot soldier.
+- **Repair, do not nurse.** Send a direct unit on 4-9 HP back to a property when the front can
+  spare it, and always pull back low Infantry. A Tank on 2-3 HP takes about four turns to mend:
+  use it as a blocker instead. An Anti-Air still destroys a copter at 8 HP.
+- **Ahead** by a fifth or more in army and income: take every even trade, park Infantry on their
+  bases, and still never attack below the two-thirds rule. **Behind:** refuse even trades, hold
+  cities and mountains, fight only near your own bases, and save your power for the one turn
+  where it and the first shot together get you over two thirds.
 
 ## Position
 
@@ -167,13 +217,19 @@ Order matters, because a unit that has moved can open or close the way for anoth
 
 1. Look at what changed. What did the enemy build, and what are they threatening?
 2. Decide about a CO power before moving anything it would help.
-3. Make the attacks that kill, strongest and least replaceable units first, so that later
-   attackers face weakened targets and blocked tiles are cleared.
-4. Fire indirects before the units in front of them move away.
-5. Capture, and keep capturing units where they are.
-6. Rebuild the wall: fill gaps, cover indirects, step damaged units back to a property to repair.
-7. Build, answering what the enemy has, from every base that is free.
-8. Before ending, look once more at what the enemy can reach.
+3. Move units off your own bases, airports and ports, so they are free to build.
+4. Fire indirects first. They take no counterattack, and every HP they remove makes the direct
+   attacks that follow safer.
+5. Then the direct attacks, in the order that costs you least. The first unit to hit a healthy
+   target takes the biggest counterattack, and the unit that destroys it takes none. So open with
+   the unit that takes the least back (unit_options shows the counter for every attack), and let
+   your most valuable unit land the hit that kills. If one unit can destroy the target alone, it
+   attacks alone.
+6. Capture, and keep capturing units where they are.
+7. Rebuild the wall: fill gaps, cover indirects, step damaged units back to a property to repair.
+8. Build last, answering what the enemy has and the gaps you can now see, from every base.
+9. Before ending, look once more at what the enemy can reach. In your note, record how many
+   healthy tanks each side has on each front and how many stars the enemy holds.
 
 ## Fronts and the map
 
@@ -194,7 +250,16 @@ Order matters, because a unit that has moved can open or close the way for anoth
   power is active. Using the CO power spends only its own cost and keeps the rest.
 - In the games studied, a player's first power came between day 10 and day 15.
 - Use a power for a turn that changes the game: a breakthrough, a mass kill, or the defence of a
-  front that would otherwise fall. A power used to win one extra trade is usually wasted.
+  front that would otherwise fall.
+- **Small power now, or big power later?** Use the small one when it lets you destroy at least one
+  more unit this turn than you could without it, or when the enemy's power is about to reset the
+  board before your big one arrives. Otherwise keep charging.
+- **You can buy meter.** Every unit you lose charges you by its full cost: a lost Tank is three
+  quarters of a star. Strong players sometimes accept a slightly bad trade to bring a decisive
+  power forward a day. It is worth it only when that power then wins the front.
+- **Do not feed theirs.** When the enemy is within a star of a strong power, lose nothing cheap:
+  pull exposed units back onto properties. Against a power that damages everything, do not leave
+  them a row of units their next attacks can finish.
 - Watch the enemy's meter as closely as your own. When their strongest power is one turn away,
   thicken the wall, pull back exposed units, and do not start a fight they can finish with it.
 
@@ -221,6 +286,90 @@ Order matters, because a unit that has moved can open or close the way for anoth
 - Saving for a Neotank while the enemy builds three tanks.
 - A CO power fired because it was ready, not because the turn needed it.
 
+## High funds, air and sea
+
+A game can pay 2000 or more per property (AWBW's High Funds league uses 2000; custom games go
+higher). Money stops being the limit. What limits you instead is how many units you can build
+in a turn, one per base, airport and port, and the cap of 50 units.
+
+**What changes**
+
+- **Capturing still comes first, and matters more.** Every property pays the higher rate every
+  day. Day 1 is Infantry on every base, plus a Recon in fog. Nothing expensive can reach the
+  enemy on day 1.
+- **Use every base every turn, and every airport once the capturing is under way.** A build site
+  left empty is the one thing you cannot buy back. If the right unit costs more than you have,
+  bank this turn and build it next turn; that is normal here.
+- **Expensive units arrive from day 2 to 4,** not day 13. Expect Md.Tanks, Bombers and Fighters
+  early, and plan your Anti-Air before you see them.
+- **Once you are near 50 units, each slot must earn its place.** Stop adding Infantry beyond what
+  your walls and captures need. Replace losses with the strongest unit that fits the job.
+- **Powers come early and often.** A lost Bomber gives its owner 2.4 stars and its killer 1.2.
+  Read both meters from day 4, not day 10.
+- Ports mostly stay idle unless the map makes you cross water.
+
+**Air, with the numbers** (base damage, before HP, terrain and luck; air units get no terrain
+defence)
+
+| Attacker | Does to |
+| --- | --- |
+| Bomber (22000) | Infantry 110, Tank 105, Artillery 105, Rocket 105, Missile 105, Anti-Air 95, Md.Tank 95, Neotank 90, Mega Tank 35 |
+| Fighter (20000) | Bomber 100, B-Copter 100, Stealth 85, Fighter 55. Nothing on the ground. |
+| B-Copter (9000) | Infantry 75, Artillery 65, Tank 55, Md.Tank 25, Anti-Air 25, Neotank 20 |
+| Anti-Air (8000) | B-Copter 120, Bomber 75, Stealth 75, Fighter 65 |
+| Missile (12000) | B-Copter 120, Bomber 100, Fighter 100, Stealth 100, from 3-5 tiles |
+| Tank / Md.Tank / Neotank | Anti-Air 65 / 105 / 115 |
+
+- **A Bomber destroys almost any ground unit it reaches first.** Only a Mega Tank shrugs it off.
+- **One Anti-Air does not kill a Bomber.** A full-health Anti-Air leaves it on 2 or 3 HP, and only
+  if the Anti-Air shoots first; a Bomber that shoots first destroys the Anti-Air. Killing a Bomber
+  takes two Anti-Airs, a Missile, or a Fighter.
+- **Keep about one Anti-Air or Missile for every two enemy air units you have seen,** standing
+  beside your tanks, because tanks are what kills Anti-Air. In fog the Missile is the better
+  buy: it sees 5 tiles and needs no spotter.
+- **Build a Fighter only after you have seen enemy air.** It cannot touch the ground. A Fighter on
+  day 1 is 20,000 spent on nothing.
+- **A Bomber on day 1 is early.** It has nothing to hit but capturing Infantry. Build the first one
+  when there are Tanks or Artillery in reach, and no enemy Fighter or Missile seen near them.
+- **B-Copters fade.** They are fine against Infantry, Tanks and Artillery, and nearly useless
+  against Md.Tanks, Neotanks and Anti-Air. In high funds those appear early, so do not build
+  many.
+- **Bait.** A cheap unit left just inside your Anti-Air and Missile range invites a Bomber onto
+  your guns.
+- **Fuel.** Fighters, Bombers and Stealths burn 5 a day and crash at 0; B-Copters burn 2. With 99
+  fuel that is about two weeks of flying and less when they travel far. Bring them home to one of
+  your own airports before the count gets low: it refuels and repairs them.
+
+**Heavy ground units**
+
+- Md.Tank (16000) is the standard heavy. A Neotank (22000) is worth the extra only on open
+  ground where it gets the first shot. A Mega Tank (28000) is slow and is best as a wall on a
+  property the enemy must take.
+- Rockets (15000) outrange everything on the ground but die to anything that reaches them. Never
+  leave one without a unit in front of it.
+- Artillery stays good: it is cheap and it punishes whatever walks up to your wall.
+
+**Water**
+
+- On a map cut by sea, only aircraft and ships cross it. Your air force is then your attack, and
+  the enemy's air force is the first thing to prepare for.
+- **Landings favour the defender.** A unit that comes ashore cannot act until its next turn. Keep
+  cheap Infantry on the shoals and coast tiles nearest your properties and Artillery within range
+  of them.
+- Ships support a land fight; they do not win one alone. A Cruiser answers copters, Bombers and
+  Subs. A Battleship shells a coast from 2-6 tiles and is hunted by Subs and Bombers.
+
+**High funds and the COs.** AWBW's own tier list moves Olaf and Eagle up to the top tier and Andy
+up one tier in High Funds, and leaves Max where he is. Powers that touch every unit are worth more
+when units cost more: Winter Fury's 2 HP and Hyper Repair's 2 HP are each a fifth of an army's
+value.
+
+**Against Eagle.** His aircraft attack at +15% and defend at +10%, and burn less fuel; his ships
+are weak. His super power, Lightning Strike, lets every non-foot unit move and attack a second
+time, so on that turn his Bombers reach twice as far. When his meter is close to full, pull
+expensive units back under Anti-Air and Missile cover and spread them out. Against him, build
+Missiles and Anti-Air before you need them.
+
 ## Fog of war
 
 In a fog game you see only what your own side sees. Everything above still applies, but
@@ -232,13 +381,18 @@ What the rules are:
   Recon 5, Missile 5, Sub 5, Stealth 4, Carrier 4, Piperunner 4, Tank 3, B-Copter 3, Cruiser 3,
   Infantry 2, Mech 2, Anti-Air 2, Fighter 2, Bomber 2, T-Copter 2, Battleship 2, and 1 for
   Md.Tank, Neotank, Mega Tank, Artillery, Rocket, APC, Lander and Black Boat.
-- **Woods and reefs hide whatever stands in them** unless one of your units is right next to them.
-- Infantry and Mech see 3 tiles further from a mountain. Rain cuts everyone's sight by 1.
+- **Woods and reefs hide ground and sea units standing in them** unless one of your units is right
+  next to them. Air units are never hidden this way.
+- Infantry and Mech see 3 tiles further from a mountain: 5 tiles, as far as a Recon, for 1000.
+  Rain cuts everyone's sight by 1.
+- Sight does not depend on HP. A Recon at 1 HP sees as far as a new one.
 - You always see your own properties' tiles. Enemy properties you have never seen look neutral,
   and you cannot see enemy funds.
 - **A move that runs into a hidden enemy stops there**, next to it, and that unit's turn is over.
   It does not get to attack or capture.
-- You can only attack what you can see. An indirect unit needs something else to spot for it.
+- You can only attack what you can see. Artillery and Rockets see 1 tile, so something else must
+  spot for them. A Missile sees 5 and spots for itself.
+- A hidden unit that fires stays hidden. The enemy learns that they were hit, not from where.
 
 What follows from them:
 
@@ -254,8 +408,31 @@ What follows from them:
   occupied when the unit you are moving matters.
 - Count what the enemy must own. You cannot see their properties or funds, but you know the map:
   income is properties times the game's funds setting, and it tells you what they can build.
-- Recon stops being a throwaway unit. One or two, kept alive behind the front, are worth more
-  than their 4000.
+- **Guard the HQ in fog.** A transport you never saw can put a foot soldier on your HQ within the
+  first week. If your HQ is within about five days' march of an enemy base, keep one Infantry
+  within two tiles of it from day 3, or build a Recon to watch the approach.
+- **Recon is a fog unit.** Opening with one or two is normal in fog and wrong without it. Post
+  them forward, where they watch the contested properties and the roads the enemy must use, but
+  one tile outside the reach of the nearest enemy Tank. A damaged Recon still scouts: pull it
+  back out of reach instead of trading it.
+- **A foot soldier on a mountain is the cheap outpost.** On a map with mountains near the front,
+  put Infantry there before buying a third Recon.
+- **Count before you commit.** Before an attack, count how many enemy units you can see that can
+  reach the fight next turn. Attack where the answer is one or none. If you cannot see the
+  ground behind the target, you have not counted.
+- **When you are hit from nowhere, find the shooter.** List the woods and properties within
+  Artillery range (2-3) and Rocket range (3-5) of the unit that was hit, and send a scout next to
+  them before anything else walks into that range.
+- A Recon sitting on a property the enemy wants delays their capture for a turn and can usually
+  drive away afterwards.
+- Units left in the open tell the enemy your plan. When a unit is not attacking this turn, end
+  it in a wood or out of the sight lines you know about.
+- Stealth and Sub are stronger in fog, because the enemy may not know to build the Fighter or
+  Cruiser that answers them. Expect the answer the turn after they first see one.
+- **Against Sonja** her units see 1 tile further, you cannot read their HP, and her counterattacks
+  hit 1.5 times as hard. During either of her powers she sees into woods and reefs, so a hidden
+  unit is not safe on those turns. Treat a unit of unknown HP as full, and do not make small
+  attacks into her.
 
 ## AWBW rules worth remembering
 

@@ -358,7 +358,8 @@ export function targetsFrom(s: GameState, type: number, owner: number, from: num
 
 export function canCapture(s: GameState, unit: Unit, idx: number): boolean {
   const owner = s.owner[idx];
-  return !!UNITS[unit.type].capture && !!TERRAIN[s.terrain[idx]].prop && (owner < 0 || !allied(s, owner, unit.owner));
+  // A property of a player who is out of the game is open to everyone, their team mates included.
+  return !!UNITS[unit.type].capture && !!TERRAIN[s.terrain[idx]].prop && owner !== unit.owner && (owner < 0 || !s.alive[owner] || !allied(s, owner, unit.owner));
 }
 
 /** Unit types the player to move can build on tile idx right now (ignoring funds). */
@@ -379,14 +380,15 @@ export function removeUnit(s: GameState, idx: number): void {
 }
 
 /**
- * Takes a player out of the game. Their units go; their properties pass to `heir` (the player
- * who took their HQ) or turn neutral. The game ends once only one team is left.
+ * Takes a player out of the game. Their units go. Their properties pass to `heir`, the player
+ * who took their HQ; a player who is routed instead keeps them on the map in their colour, there
+ * for anyone, team mates included, to capture one by one. The game ends once only one team is left.
  */
 function eliminate(s: GameState, p: number, heir: number): void {
   s.alive[p] = false;
   for (let i = 0; i < s.units.length; i++) {
     if (s.units[i]?.owner === p) removeUnit(s, i);
-    if (s.owner[i] === p) { s.owner[i] = heir; s.capture[i] = CAPTURE_MAX; }
+    if (s.owner[i] === p && heir >= 0) { s.owner[i] = heir; s.capture[i] = CAPTURE_MAX; }
   }
   const left = new Set(s.team.filter((_, q) => s.alive[q]));
   if (left.size === 1) s.winner = [...left][0];
