@@ -18,6 +18,7 @@ declare const unitsInfo: PageData['unitsInfo'], buildingsInfo: PageData['buildin
 declare const currentTurn: number | string, gameDay: number | string, gameFog: string;
 declare const genericUnits: PageData['genericUnits'], banUnits: PageData['banUnits'];
 declare const labUnits: PageData['labUnits'];
+declare const gameWeather: PageData['gameWeather'];
 declare const viewerPId: number | string | undefined;
 declare const webSocket: WebSocket;
 
@@ -26,7 +27,8 @@ const STEP_TIMEOUT = 10000, STEP_PAUSE = 700;
 function pageData(): PageData | null {
   if (typeof unitsInfo === 'undefined' || typeof playersInfo === 'undefined') return null;
   return { maxX, maxY, playerKeys, playersInfo, unitsInfo, buildingsInfo, terrainInfo, currentTurn, gameDay, gameFog, genericUnits, banUnits,
-    labUnits: typeof labUnits === 'undefined' ? null : labUnits };
+    labUnits: typeof labUnits === 'undefined' ? null : labUnits,
+    gameWeather: typeof gameWeather === 'undefined' ? null : gameWeather };
 }
 
 function position() {
@@ -35,7 +37,7 @@ function position() {
 }
 
 const fingerprint = (s: GameState): string =>
-  JSON.stringify([s.units.map(u => u && [u.type, u.owner, u.hp, u.moved]), s.owner, s.capture, s.funds, s.turn]);
+  JSON.stringify([s.units.map(u => u && [u.type, u.owner, u.hp, u.moved]), s.owner, s.capture, s.funds, s.turn, s.power, s.meter]);
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
 
 // ---------- panel ----------

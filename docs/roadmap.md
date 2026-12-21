@@ -24,10 +24,12 @@ Done:
 - All 25 units, primary and secondary weapons, ammo, ships and ports.
 - A replay checker that compares the engine with real games action by action. On 396 real
   actions the only disagreements are CO effects; see [rules-verification.md](rules-verification.md).
+- Andy, Olaf and Max: day-to-day effects, both powers, the power meter, and rain and snow. The
+  damage formula matches AWBW's own calculator on every case tried.
 
 Still to do:
 
-- Andy, Olaf and Max day-to-day effects and powers, and the weather that Olaf depends on.
+- Check a replay in which Andy, Olaf or Max uses a power.
 - Loading and unloading, joining, supplying, hiding.
 - Games with more than two players, and teams.
 - **Done when** the engine reproduces real AWBW replays with those COs, move for move.

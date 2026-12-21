@@ -59,9 +59,30 @@ the list of tile indexes walked, start and end included, where a tile's index is
 | Attack | `{"action":"Fire","attacker":{"playerID":P,"unitID":U,"path":[…]},"defender":{"playerID":Q,"unitID":V}}` |
 | Build | `{"action":"Build","playerID":P,"unitID":<unit type id>,"buildingID":B}` |
 | End turn | `{"action":"End","playerID":P}` |
+| Use a power | `{"action":"Power","coName":"Andy","coPower":"Y","playerID":P}` (`"Y"` CO power, `"S"` super CO power) |
 
 Other actions exist in the page's code and are not used yet: `Load`, `Unload`, `Join`, `Supply`,
-`Hide`, `Unhide`, `Repair`, `Launch`, `Explode`, `Delete`, `Power`, `Resign`, `SetDraw`.
+`Hide`, `Unhide`, `Repair`, `Launch`, `Explode`, `Delete`, `Resign`, `SetDraw`. The Power message
+is built from the page's code and has not been sent in a live game yet.
+
+## COs, powers and weather
+
+`playersInfo[playerId]` carries the CO and its meter. Power values are funds of damage times ten,
+and one star is 9,000 funds:
+
+| Field | Meaning |
+| --- | --- |
+| `co_name` | The CO. |
+| `players_co_power` | The meter. |
+| `players_co_power_on` | `"N"`, `"Y"` (CO power active) or `"S"` (super CO power active). |
+| `players_co_max_power`, `players_co_max_spower` | What the two powers cost this player now. |
+| `co_max_power`, `co_max_spower` | What they cost before any use. |
+
+`gameWeather.code` is `"C"`, `"R"` or `"S"`.
+
+AWBW's damage calculator answers `POST api/calculator/calculate_new.php` with the lowest and
+highest damage for any attacker and defender (unit, HP, CO, power, terrain). It is the reference
+the engine's formula is tested against.
 
 ## What the live game taught us
 

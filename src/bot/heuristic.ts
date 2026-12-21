@@ -8,7 +8,7 @@
 // tile) and plays the one that gains most over standing still. When no unit is left, it builds.
 import {
   CAPTURE_MAX, DMG, T, TERRAIN, TREADS, UNITS,
-  baseDamage, buildOptions, calcDamage, canCapture, dispHp, dist, distMap, income, isIndirect, reach, targetsFrom,
+  baseDamage, buildOptions, calcDamage, canCapture, canUsePower, dispHp, dist, distMap, income, isIndirect, rangeOf, reach, targetsFrom,
 } from '../engine';
 import type { Action, GameState, Unit, UnitAction } from '../engine';
 
@@ -58,7 +58,7 @@ function makeCtx(s: GameState, cfg: Level): Ctx {
   const cover = enemies.map(i => {
     const u = s.units[i]!, c = new Uint8Array(n);
     if (isIndirect(u.type)) {
-      const [lo, hi] = UNITS[u.type].range;
+      const [lo, hi] = rangeOf(s, u.type, u.owner);
       for (let t = 0; t < n; t++) { const d = dist(s, i, t); if (d >= lo && d <= hi) c[t] = 1; }
     } else {
       const r = reach(s, i);
@@ -133,7 +133,7 @@ function threat(ctx: Ctx, u: Unit, t: number): number {
     if (!ctx.cover[k][t]) continue;
     const e = s.units[ctx.enemies[k]];
     if (!e) continue;
-    dmg += calcDamage(s, e.type, dispHp(e), u.type, dispHp(u), t, LUCK, e.ammo);
+    dmg += calcDamage(s, e.type, dispHp(e), u.type, dispHp(u), t, LUCK, e.ammo, e.owner, u.owner);
   }
   return Math.min(dmg, u.hp) / 100 * UNITS[u.type].cost;
 }
@@ -175,12 +175,12 @@ function bestForUnit(ctx: Ctx, idx: number): { action: UnitAction; gain: number 
     if (!indirect || t === idx) {
       for (const target of targetsFrom(s, u.type, me, t, u.ammo)) {
         const e = s.units[target]!, EU = UNITS[e.type];
-        const dealt = Math.min(e.hp, calcDamage(s, u.type, hp, e.type, dispHp(e), target, LUCK, u.ammo));
+        const dealt = Math.min(e.hp, calcDamage(s, u.type, hp, e.type, dispHp(e), target, LUCK, u.ammo, me, e.owner));
         const kill = dealt >= e.hp;
         const val = dealt / 100 * EU.cost;
         let loss = 0;
         if (!kill && !indirect && !isIndirect(e.type) && baseDamage(e.type, u.type, e.ammo)) {
-          const back = calcDamage(s, e.type, Math.ceil((e.hp - dealt) / 10), u.type, hp, t, LUCK, e.ammo);
+          const back = calcDamage(s, e.type, Math.ceil((e.hp - dealt) / 10), u.type, hp, t, LUCK, e.ammo, e.owner, me);
           loss = Math.min(back, u.hp) / 100 * U.cost;
         }
         let bonus = 100 + val - 0.9 * loss + (kill ? 400 + 0.2 * EU.cost : 0);
@@ -259,10 +259,39 @@ function chooseBuild(ctx: Ctx): Action | null {
   return null;
 }
 
+/** Whether to use a power now. The super power is used as soon as it is ready. */
+function choosePower(ctx: Ctx): Action | null {
+  const { s, me } = ctx;
+  if (canUsePower(s, 'scop')) return { type: 'power', kind: 'scop' };
+  if (!canUsePower(s, 'cop')) return null;
+  const co = s.co[me].name;
+  if (co === 'Andy') {
+    // Worth it once the army is missing a fair amount of health.
+    let missing = 0;
+    for (const i of ctx.mine) missing += Math.min(2, 10 - dispHp(s.units[i]!));
+    return missing >= 6 ? { type: 'power', kind: 'cop' } : null;
+  }
+  if (co === 'Max') {
+    // Worth it when several of the units it boosts can attack this turn.
+    let ready = 0;
+    for (const i of ctx.mine) {
+      const u = s.units[i]!;
+      if (u.moved || isIndirect(u.type) || UNITS[u.type].capture) continue;
+      const r = reach(s, i);
+      if (r.some((c, t) => c >= 0 && (t === i || !s.units[t]) && targetsFrom(s, u.type, me, t, u.ammo).length > 0)) ready++;
+    }
+    return ready >= 2 ? { type: 'power', kind: 'cop' } : null;
+  }
+  // Olaf's CO power only brings snow; the bot saves the meter for his super power.
+  return null;
+}
+
 /** The single best next action for the player to move. */
 export function nextAction(s: GameState, level: LevelName | Level = 'normal'): Action {
   const cfg = typeof level === 'string' ? LEVELS[level] ?? LEVELS.normal : level;
   const ctx = makeCtx(s, cfg);
+  const power = choosePower(ctx);
+  if (power) return power;
   let best: { action: UnitAction; gain: number } | null = null;
   for (const idx of ctx.mine) {
     if (s.units[idx]!.moved) continue;

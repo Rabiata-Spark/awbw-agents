@@ -51,6 +51,7 @@
       <div class="row"><span id="banner"></span><span id="day" class="sub"></span></div>
       <div class="row"><span><span class="dot" style="background:var(--p0)"></span><span id="n0"></span></span><span id="f0"></span></div>
       <div class="row"><span><span class="dot" style="background:var(--p1)"></span><span id="n1"></span></span><span id="f1"></span></div>
+      <div class="row" id="powers"><button id="cop">CO power</button><button id="scop">Super power</button><span id="weather" class="sub"></span></div>
       <div style="margin-top:10px"><button id="end" class="primary">End turn</button></div>
     </section>
     <section>
@@ -60,6 +61,8 @@
       <select id="level"><option value="easy">Easy</option><option value="normal" selected>Normal</option><option value="hard">Hard</option></select>
       <label for="side">You play</label>
       <select id="side"><option value="0">Red (moves first)</option><option value="1">Blue (moves second)</option></select>
+      <label for="myco">Your CO</label><select id="myco"></select>
+      <label for="botco">Bot's CO</label><select id="botco"></select>
       <div style="margin-top:10px"><button id="start">Start</button></div>
       <label for="csv">Or paste an AWBW map (comma-separated terrain IDs)</label>
       <textarea id="csv" spellcheck="false"></textarea>
