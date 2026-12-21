@@ -25,6 +25,26 @@ The game page keeps its state in top-level variables that any script on the page
 `src/awbw/snapshot.ts` holds two expressions to evaluate on the page: `DUMP_SNAPSHOT_JS` returns
 the whole position, and `DUMP_DYN_JS` only the parts that change.
 
+The page also carries the rules data: `genericUnits` (unit stats), `moveCosts[terrainId][weather][movementType]`
+(movement costs, for the weather in play only) and `labUnits` (units that need a lab). The damage
+charts are served as `js/damage_inc.json`, with `ATTACK1` for primary weapons and `ATTACK2` for
+secondary ones, keyed by unit type id.
+
+## Replays
+
+The page's replay mode loads one turn at a time:
+
+```
+POST api/game/load_replay.php
+{"gameId": G, "turn": N, "turnPId": <player id>, "turnDay": D, "initial": true|false}
+```
+
+`turn` counts from 0 across all players. The answer has `actions`, each with its full result
+(a moved unit's new fuel, both units' HP and ammo after a fight, the capture points left, the
+next player's funds and repaired units), and with `initial` set, a `gameState` holding the
+position at the start of that turn. It works for a spectator on a public game.
+`dumpReplayJs` in `src/awbw/replay.ts` records a game this way.
+
 ## Sending actions
 
 The page talks to the server over a WebSocket held in the variable `webSocket`

@@ -5,14 +5,8 @@
 //
 // AWBW has no public API. These shapes were learned by inspecting the game page and confirmed in a
 // live casual game; see docs/awbw-protocol.md. They can change whenever the site changes.
-import { CAPTURE_MAX, T, UNITS, finishMap, makeState, pathTo, xy } from '../engine';
+import { CAPTURE_MAX, T, UNIT, UNITS, finishMap, makeState, pathTo, xy } from '../engine';
 import type { Action, GameState, UnitPlacement } from '../engine';
-
-/** AWBW's name for each engine unit type, in UNITS order. */
-export const AWBW_UNIT_NAMES: readonly string[] = [
-  'Infantry', 'Mech', 'Recon', 'Tank', 'Md.Tank', 'Neotank', 'Artillery', 'Rocket',
-  'Anti-Air', 'Missile', 'B-Copter', 'Fighter', 'Bomber', 'APC', 'T-Copter', 'Stealth', 'Mega Tank',
-];
 
 export interface PageUnit {
   units_id: number;
@@ -22,6 +16,7 @@ export interface PageUnit {
   units_y: number;
   units_hit_points: number;
   units_fuel: number;
+  units_ammo?: number;
   units_moved: number | string;
   units_carried?: string;
 }
@@ -56,6 +51,8 @@ export interface PageData {
   /** Unit name -> its definition, including the type id used when building. */
   genericUnits: Record<string, { units_id: number }>;
   banUnits: string[] | Record<string, unknown> | null;
+  /** Unit names that need an owned lab, on maps where that rule applies. */
+  labUnits?: Record<string, unknown> | null;
 }
 
 /** AWBW ids for the things on the board, keyed by tile index. */
@@ -110,27 +107,31 @@ export function readPosition(page: PageData): Position {
   const units: UnitPlacement[] = [], unsupported = new Set<string>();
   for (const u of Object.values(page.unitsInfo)) {
     if (!u || u.units_carried === 'Y') continue;
-    const type = AWBW_UNIT_NAMES.indexOf(u.units_name);
-    if (type < 0) { unsupported.add(u.units_name); continue; }
+    const type = UNIT[u.units_name];
+    if (type === undefined) { unsupported.add(u.units_name); continue; }
     const at = u.units_y * w + u.units_x;
     ids.unit[at] = u.units_id;
     units.push({
-      at, type, owner: side(u.units_players_id), fuel: u.units_fuel, moved: Number(u.units_moved) === 1,
+      at, type, owner: side(u.units_players_id), fuel: u.units_fuel, ammo: u.units_ammo, moved: Number(u.units_moved) === 1,
       hp: Math.max(1, Math.min(100, Math.round(u.units_hit_points * 10))),
     });
   }
-  if (unsupported.size) problems.push('Units the bot cannot handle are on the board: ' + [...unsupported].join(', ') + '. Ban them in the game settings.');
+  if (unsupported.size) problems.push('Unknown units are on the board: ' + [...unsupported].join(', ') + '.');
   if (problems.length) return { problems };
 
+  // What the player to move may not build: banned units, and lab units without a lab.
+  const mover = side(page.currentTurn);
+  const hasLab = terrain.some((t, i) => t === T.LAB && owner[i] === mover);
   const banned = new Set<number>();
-  AWBW_UNIT_NAMES.forEach((name, t) => {
+  UNITS.forEach((U, t) => {
     const ban = page.banUnits;
-    const isBanned = Array.isArray(ban) ? ban.includes(name) : !!(ban && ban[name]);
-    if (isBanned || !page.genericUnits[name] || UNITS[t].noBuild) banned.add(t);
+    const isBanned = Array.isArray(ban) ? ban.includes(U.name) : !!(ban && ban[U.name]);
+    const needsLab = !!(page.labUnits && page.labUnits[U.name]) && !hasLab;
+    if (isBanned || needsLab || !page.genericUnits[U.name] || U.noBuild) banned.add(t);
   });
   const map = finishMap(w, h, terrain, owner, 'AWBW game');
   const state = makeState(map, {
-    units, captures, banned, day: Number(page.gameDay), turn: side(page.currentTurn),
+    units, captures, banned, day: Number(page.gameDay), turn: mover,
     funds: pids.map(p => Number(page.playersInfo[p].players_funds) || 0),
   });
   return { state, ids };
@@ -147,7 +148,7 @@ export function toWire(state: GameState, ids: PageIds, a: Action, genericUnits: 
   const me = ids.pids[state.turn], foe = ids.pids[1 - state.turn];
   if (a.type === 'end') return { action: 'End', playerID: me };
   if (a.type === 'build') {
-    return { action: 'Build', playerID: me, unitID: genericUnits[AWBW_UNIT_NAMES[a.unit]].units_id, buildingID: ids.building[a.at] };
+    return { action: 'Build', playerID: me, unitID: genericUnits[UNITS[a.unit].name]?.units_id ?? UNITS[a.unit].awbwId, buildingID: ids.building[a.at] };
   }
   const staying = a.to === a.from;
   if (staying && a.act === 'wait') return null;

@@ -1,116 +1,142 @@
-// Static game data: terrain, units and the base damage chart.
+// Static game data: terrain, units and the damage charts.
 //
-// The numbers here were written from memory of the AWBW ruleset and are NOT yet verified against
-// the site. Phase 1 of the roadmap replaces them with data taken from AWBW itself.
+// Unit stats, damage values, movement costs and terrain defence come from awbw-data.json, which
+// was read from the live AWBW site (see its "source" and "retrieved" fields). Movement costs are
+// for clear weather only.
+import raw from './awbw-data.json';
 
 /** Movement types: the index into a terrain's `cost` array. */
-export const FOOT = 0, BOOT = 1, TREADS = 2, TIRES = 3, AIR = 4;
+export const FOOT = 0, BOOT = 1, TREADS = 2, TIRES = 3, AIR = 4, SHIP = 5, LANDER = 6, PIPERUNNER = 7;
+const MOVE_TYPE_CODES = raw.moveCosts.order; // "FBTWASLP"
 
 export const T = {
   PLAIN: 0, MOUNTAIN: 1, WOOD: 2, RIVER: 3, ROAD: 4, SEA: 5, SHOAL: 6, REEF: 7, PIPE: 8,
   CITY: 9, BASE: 10, AIRPORT: 11, PORT: 12, HQ: 13, TOWER: 14, LAB: 15, SILO: 16,
 } as const;
 
+/** Where a unit lives: decides which properties build, repair and resupply it. */
+export type Domain = 'ground' | 'air' | 'sea';
+
 export interface TerrainInfo {
   name: string;
   /** Defence stars. */
   stars: number;
-  /** Move cost per movement type [foot, boot, treads, tires, air]; 0 means impassable. */
+  /** Move cost per movement type, in FOOT..PIPERUNNER order; 0 means impassable. */
   cost: readonly number[];
   /** Can be captured. */
   prop?: boolean;
   /** Pays funds to its owner each turn. */
   income?: boolean;
   /** Which units it repairs and resupplies. */
-  repair?: 'ground' | 'air';
+  repair?: Domain;
   /** Which units it can produce. */
-  build?: 'ground' | 'air';
+  build?: Domain;
 }
 
+const mc = raw.moveCosts, df = raw.defence;
+
 export const TERRAIN: readonly TerrainInfo[] = [
-  { name: 'Plain', stars: 1, cost: [1, 1, 1, 2, 1] },
-  { name: 'Mountain', stars: 4, cost: [2, 1, 0, 0, 1] },
-  { name: 'Wood', stars: 2, cost: [1, 1, 2, 3, 1] },
-  { name: 'River', stars: 0, cost: [2, 1, 0, 0, 1] },
-  { name: 'Road', stars: 0, cost: [1, 1, 1, 1, 1] },
-  { name: 'Sea', stars: 0, cost: [0, 0, 0, 0, 1] },
-  { name: 'Shoal', stars: 0, cost: [1, 1, 1, 1, 1] },
-  { name: 'Reef', stars: 1, cost: [0, 0, 0, 0, 1] },
-  { name: 'Pipe', stars: 0, cost: [0, 0, 0, 0, 0] },
-  { name: 'City', stars: 3, cost: [1, 1, 1, 1, 1], prop: true, income: true, repair: 'ground' },
-  { name: 'Base', stars: 3, cost: [1, 1, 1, 1, 1], prop: true, income: true, repair: 'ground', build: 'ground' },
-  { name: 'Airport', stars: 3, cost: [1, 1, 1, 1, 1], prop: true, income: true, repair: 'air', build: 'air' },
-  { name: 'Port', stars: 3, cost: [1, 1, 1, 1, 1], prop: true, income: true },
-  { name: 'HQ', stars: 4, cost: [1, 1, 1, 1, 1], prop: true, income: true, repair: 'ground' },
-  { name: 'Com Tower', stars: 3, cost: [1, 1, 1, 1, 1], prop: true },
-  { name: 'Lab', stars: 3, cost: [1, 1, 1, 1, 1], prop: true },
-  { name: 'Silo', stars: 3, cost: [1, 1, 1, 1, 1] },
+  { name: 'Plain', stars: df.plain, cost: mc.plain },
+  { name: 'Mountain', stars: df.mountain, cost: mc.mountain },
+  { name: 'Wood', stars: df.wood, cost: mc.wood },
+  { name: 'River', stars: df.river, cost: mc.river },
+  { name: 'Road', stars: df.road, cost: mc.road },
+  { name: 'Sea', stars: df.sea, cost: mc.sea },
+  { name: 'Shoal', stars: df.shoal, cost: mc.shoal },
+  { name: 'Reef', stars: df.reef, cost: mc.reef },
+  { name: 'Pipe', stars: df.pipe, cost: mc.pipe },
+  { name: 'City', stars: df.city, cost: mc.property, prop: true, income: true, repair: 'ground' },
+  { name: 'Base', stars: df.base, cost: mc.base, prop: true, income: true, repair: 'ground', build: 'ground' },
+  { name: 'Airport', stars: df.airport, cost: mc.property, prop: true, income: true, repair: 'air', build: 'air' },
+  { name: 'Port', stars: df.port, cost: mc.port, prop: true, income: true, repair: 'sea', build: 'sea' },
+  { name: 'HQ', stars: df.hq, cost: mc.property, prop: true, income: true, repair: 'ground' },
+  { name: 'Com Tower', stars: df.tower, cost: mc.property, prop: true },
+  { name: 'Lab', stars: df.lab, cost: mc.property, prop: true },
+  { name: 'Silo', stars: df.silo, cost: mc.silo },
 ];
 
 export interface UnitInfo {
+  /** AWBW's name for the unit. */
   name: string;
   abbr: string;
+  /** AWBW's unit type id, used when building. */
+  awbwId: number;
   cost: number;
   move: number;
   /** Movement type. */
   mt: number;
   fuel: number;
-  /** Fuel burned at the start of each turn (air units). */
+  /** Fuel burned at the start of each turn. */
   burn: number;
+  /** Shots for the primary weapon; 0 if it has none. */
+  ammo: number;
   /** Attack range [min, max]; a max above 1 makes the unit indirect. */
   range: readonly [number, number];
+  vision: number;
+  domain: Domain;
   capture?: boolean;
   air?: boolean;
-  /** Can be met and fought in a live game, but is never offered for building. */
+  sea?: boolean;
+  /** Needs an owned lab on maps that have labs. */
+  lab?: boolean;
+  /**
+   * Its special actions (carrying units, exploding) are not implemented yet. It can be met and
+   * fought in a live game but is never offered for building.
+   */
   noBuild?: boolean;
 }
 
-export const UNITS: readonly UnitInfo[] = [
-  { name: 'Infantry', abbr: 'Inf', cost: 1000, move: 3, mt: FOOT, fuel: 99, burn: 0, range: [1, 1], capture: true },
-  { name: 'Mech', abbr: 'Mec', cost: 3000, move: 2, mt: BOOT, fuel: 70, burn: 0, range: [1, 1], capture: true },
-  { name: 'Recon', abbr: 'Rec', cost: 4000, move: 8, mt: TIRES, fuel: 80, burn: 0, range: [1, 1] },
-  { name: 'Tank', abbr: 'Tnk', cost: 7000, move: 6, mt: TREADS, fuel: 70, burn: 0, range: [1, 1] },
-  { name: 'Md Tank', abbr: 'MdT', cost: 16000, move: 5, mt: TREADS, fuel: 50, burn: 0, range: [1, 1] },
-  { name: 'Neotank', abbr: 'Neo', cost: 22000, move: 6, mt: TREADS, fuel: 99, burn: 0, range: [1, 1] },
-  { name: 'Artillery', abbr: 'Art', cost: 6000, move: 5, mt: TREADS, fuel: 50, burn: 0, range: [2, 3] },
-  { name: 'Rockets', abbr: 'Rkt', cost: 15000, move: 5, mt: TIRES, fuel: 50, burn: 0, range: [3, 5] },
-  { name: 'Anti-Air', abbr: 'AA', cost: 8000, move: 6, mt: TREADS, fuel: 60, burn: 0, range: [1, 1] },
-  { name: 'Missiles', abbr: 'Mis', cost: 12000, move: 4, mt: TIRES, fuel: 50, burn: 0, range: [3, 5] },
-  { name: 'B-Copter', abbr: 'Cop', cost: 9000, move: 6, mt: AIR, fuel: 99, burn: 2, range: [1, 1], air: true },
-  { name: 'Fighter', abbr: 'Ftr', cost: 20000, move: 9, mt: AIR, fuel: 99, burn: 5, range: [1, 1], air: true },
-  { name: 'Bomber', abbr: 'Bmb', cost: 22000, move: 7, mt: AIR, fuel: 99, burn: 5, range: [1, 1], air: true },
-  { name: 'APC', abbr: 'APC', cost: 5000, move: 6, mt: TREADS, fuel: 70, burn: 0, range: [1, 1], noBuild: true },
-  { name: 'T-Copter', abbr: 'TCp', cost: 5000, move: 6, mt: AIR, fuel: 99, burn: 2, range: [1, 1], air: true, noBuild: true },
-  { name: 'Stealth', abbr: 'Sth', cost: 24000, move: 6, mt: AIR, fuel: 60, burn: 5, range: [1, 1], air: true, noBuild: true },
-  { name: 'Mega Tank', abbr: 'Meg', cost: 28000, move: 4, mt: TREADS, fuel: 50, burn: 0, range: [1, 1], noBuild: true },
-];
+const ABBR: Record<string, string> = {
+  'Infantry': 'Inf', 'Mech': 'Mec', 'Recon': 'Rec', 'Tank': 'Tnk', 'Md.Tank': 'MdT', 'Neotank': 'Neo',
+  'Artillery': 'Art', 'Rocket': 'Rkt', 'Anti-Air': 'AA', 'Missile': 'Mis', 'B-Copter': 'Cop', 'Fighter': 'Ftr',
+  'Bomber': 'Bmb', 'APC': 'APC', 'T-Copter': 'TCp', 'Stealth': 'Sth', 'Mega Tank': 'Meg', 'Piperunner': 'Pip',
+  'Black Bomb': 'BBm', 'Lander': 'Lnd', 'Black Boat': 'BBt', 'Cruiser': 'Crs', 'Sub': 'Sub', 'Battleship': 'Bsh',
+  'Carrier': 'Car',
+};
+const CAPTURERS = new Set(['Infantry', 'Mech']);
+const NOT_IMPLEMENTED = new Set(['APC', 'T-Copter', 'Lander', 'Black Boat', 'Black Bomb']);
+const LAB_UNITS = new Set(raw.labUnits);
+
+export const UNITS: readonly UnitInfo[] = raw.units.map(u => {
+  const mt = MOVE_TYPE_CODES.indexOf(u.moveType);
+  if (mt < 0) throw new Error('Unknown movement type ' + u.moveType + ' for ' + u.name);
+  const air = mt === AIR, sea = mt === SHIP || mt === LANDER;
+  const info: UnitInfo = {
+    name: u.name, abbr: ABBR[u.name] ?? u.name.slice(0, 3), awbwId: u.id, cost: u.cost, move: u.move, mt,
+    fuel: u.fuel, burn: u.fuelPerTurn, ammo: u.ammo, range: [u.range[0], u.range[1]], vision: u.vision,
+    domain: air ? 'air' : sea ? 'sea' : 'ground',
+  };
+  if (CAPTURERS.has(u.name)) info.capture = true;
+  if (air) info.air = true;
+  if (sea) info.sea = true;
+  if (LAB_UNITS.has(u.name)) info.lab = true;
+  if (NOT_IMPLEMENTED.has(u.name)) info.noBuild = true;
+  return info;
+});
 
 /** Index of each unit type in UNITS, by name. */
 export const UNIT = Object.fromEntries(UNITS.map((u, i) => [u.name, i])) as Record<string, number>;
 
-/**
- * Base damage %, DMG[attacker][defender]; 0 means the attacker cannot hit that unit.
- * Columns: Inf Mec Rec Tnk MdT Neo Art Rkt AA Mis Cop Ftr Bmb APC TCp Sth Meg
- */
-export const DMG: readonly (readonly number[])[] = [
-  [55, 45, 12, 5, 1, 1, 15, 25, 5, 25, 7, 0, 0, 14, 30, 0, 1],
-  [65, 55, 85, 55, 15, 15, 70, 85, 65, 85, 9, 0, 0, 75, 35, 0, 5],
-  [70, 65, 35, 6, 1, 1, 45, 55, 4, 28, 10, 0, 0, 45, 35, 0, 1],
-  [75, 70, 85, 55, 15, 15, 70, 85, 65, 85, 10, 0, 0, 75, 40, 0, 10],
-  [105, 95, 105, 85, 55, 45, 105, 105, 105, 105, 12, 0, 0, 105, 45, 0, 25],
-  [125, 115, 125, 105, 75, 55, 115, 125, 115, 125, 22, 0, 0, 125, 55, 0, 35],
-  [90, 85, 80, 70, 45, 40, 75, 80, 75, 80, 0, 0, 0, 70, 0, 0, 15],
-  [95, 90, 90, 80, 55, 50, 80, 85, 85, 90, 0, 0, 0, 80, 0, 0, 25],
-  [105, 105, 60, 25, 10, 5, 50, 55, 45, 55, 120, 65, 75, 50, 120, 75, 1],
-  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 120, 100, 100, 0, 120, 100, 0],
-  [75, 75, 55, 55, 25, 20, 65, 65, 25, 65, 65, 0, 0, 60, 95, 0, 10],
-  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 100, 55, 100, 0, 100, 85, 0],
-  [110, 110, 105, 105, 95, 90, 105, 105, 95, 105, 0, 0, 0, 105, 0, 0, 35],
-  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-  [90, 90, 85, 75, 70, 60, 75, 85, 50, 85, 85, 45, 70, 85, 95, 55, 15],
-  [135, 125, 195, 180, 125, 115, 195, 195, 195, 195, 22, 0, 0, 195, 55, 0, 55],
-];
+function chart(table: Record<string, Record<string, number>>): number[][] {
+  return UNITS.map(a => UNITS.map(d => table[a.name]?.[d.name] ?? 0));
+}
+
+/** Primary weapon damage %, [attacker][defender]. Each attack with it uses one ammo. */
+export const DMG_PRIMARY: readonly (readonly number[])[] = chart(raw.primary);
+/** Secondary weapon (machine gun) damage %, [attacker][defender]. Never runs out. */
+export const DMG_SECONDARY: readonly (readonly number[])[] = chart(raw.secondary);
+/** Best base damage % with ammo to spare, [attacker][defender]; 0 means the attacker cannot hit that unit. */
+export const DMG: readonly (readonly number[])[] = UNITS.map((_, a) => UNITS.map((_, d) => DMG_PRIMARY[a][d] || DMG_SECONDARY[a][d]));
+
+/** True when attacking this defender would fire the primary weapon (and so spend ammo). */
+export function usesPrimary(attType: number, defType: number, ammo: number): boolean {
+  return ammo > 0 && DMG_PRIMARY[attType][defType] > 0;
+}
+
+/** Base damage % for an attack, given the attacker's remaining ammo. */
+export function baseDamage(attType: number, defType: number, ammo: number): number {
+  return usesPrimary(attType, defType, ammo) ? DMG_PRIMARY[attType][defType] : DMG_SECONDARY[attType][defType];
+}
 
 /** Capture points a property starts with. */
 export const CAPTURE_MAX = 20;

@@ -16,13 +16,21 @@ Each phase lands as its own pull request.
 - Rules engine, heuristic bot, AWBW translation layer, userscript and practice board in
   TypeScript, with tests.
 
-## Phase 1 — Accurate rules
+## Phase 1 — Accurate rules (in progress)
 
-- Replace the from-memory numbers with data taken from AWBW (damage chart, unit stats, terrain
-  costs).
-- Add what is missing: Andy, Olaf and Max day-to-day effects and powers, weather, ammo,
-  transports, joining, naval units, and games with more than two players.
-- **Done when** the engine reproduces real AWBW replays move for move.
+Done:
+
+- Unit stats, both damage charts, movement costs and terrain defence are read from AWBW.
+- All 25 units, primary and secondary weapons, ammo, ships and ports.
+- A replay checker that compares the engine with real games action by action. On 396 real
+  actions the only disagreements are CO effects; see [rules-verification.md](rules-verification.md).
+
+Still to do:
+
+- Andy, Olaf and Max day-to-day effects and powers, and the weather that Olaf depends on.
+- Loading and unloading, joining, supplying, hiding.
+- Games with more than two players, and teams.
+- **Done when** the engine reproduces real AWBW replays with those COs, move for move.
 
 ## Phase 2 — Connecting to AWBW
 

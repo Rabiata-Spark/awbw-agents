@@ -3,6 +3,7 @@
 // A Snapshot is everything needed to rebuild a position outside the browser; a DynSnapshot is only
 // the parts that change during a game. DUMP_SNAPSHOT_JS and DUMP_DYN_JS are the expressions to
 // evaluate on a game page to produce them.
+import { UNITS } from '../engine';
 import type { PageBuilding, PageData, PageUnit } from './position';
 
 export type PlayerRow = [id: number | string, order: number, funds: number | string, eliminated?: string];
@@ -16,6 +17,8 @@ export interface Snapshot {
   viewerPId?: number | string;
   playerKeys: (number | string)[];
   ban?: string[] | Record<string, unknown> | null;
+  /** Unit names that need an owned lab. */
+  lab?: Record<string, unknown> | null;
   pl: PlayerRow[];
   /** Unit name -> AWBW unit type id; defaults to AWBW_UNIT_TYPE_IDS. */
   gen?: Record<string, number>;
@@ -25,7 +28,7 @@ export interface Snapshot {
   grid: string;
   /** Buildings as "x;y;terrain name;owner player id or 0;capture points;building id". */
   bl: string[];
-  /** Units as "id;player id;name;x;y;hp;fuel;moved;carried". */
+  /** Units as "id;player id;name;x;y;hp;fuel;moved;carried;ammo" (ammo may be missing: full load). */
   ul: string[];
 }
 
@@ -42,15 +45,10 @@ export interface DynSnapshot {
   ul: string[];
 }
 
-/** AWBW's unit type ids, as used in Build messages (read from the game page, December 2026). */
-export const AWBW_UNIT_TYPE_IDS: Readonly<Record<string, number>> = {
-  'Infantry': 1, 'Mech': 2, 'Md.Tank': 3, 'Tank': 4, 'Recon': 5, 'APC': 6, 'Artillery': 7, 'Rocket': 8,
-  'Anti-Air': 9, 'Missile': 10, 'Fighter': 11, 'Bomber': 12, 'B-Copter': 13, 'T-Copter': 14,
-  'Battleship': 15, 'Cruiser': 16, 'Lander': 17, 'Sub': 18, 'Black Boat': 28, 'Carrier': 29,
-  'Stealth': 30, 'Neotank': 46, 'Piperunner': 960900, 'Black Bomb': 968731, 'Mega Tank': 1141438,
-};
+/** AWBW's unit type ids, as used in Build messages. */
+export const AWBW_UNIT_TYPE_IDS: Readonly<Record<string, number>> = Object.fromEntries(UNITS.map(u => [u.name, u.awbwId]));
 
-const UNIT_ROWS = "Object.values(unitsInfo).map(u=>[u.units_id,u.units_players_id,u.units_name,u.units_x,u.units_y,u.units_hit_points,u.units_fuel,u.units_moved,u.units_carried].join(';'))";
+const UNIT_ROWS = "Object.values(unitsInfo).map(u=>[u.units_id,u.units_players_id,u.units_name,u.units_x,u.units_y,u.units_hit_points,u.units_fuel,u.units_moved,u.units_carried,u.units_ammo].join(';'))";
 const BUILDING_ROW = "[b.buildings_x,b.buildings_y,b.terrain_name,b.buildings_players_id||0,b.buildings_capture,b.buildings_id].join(';')";
 const PLAYER_ROWS = 'Object.values(playersInfo).map(p=>[p.players_id,p.players_order,p.players_funds,p.players_eliminated])';
 
@@ -58,7 +56,7 @@ const PLAYER_ROWS = 'Object.values(playersInfo).map(p=>[p.players_id,p.players_o
 export const DUMP_SNAPSHOT_JS =
   "(()=>{const names=[];const ni=n=>{let i=names.indexOf(n);if(i<0){i=names.length;names.push(n)}return i};let grid='';" +
   "for(let y=0;y<maxY;y++){const row=[];for(let x=0;x<maxX;x++){const b=buildingsInfo[x]&&buildingsInfo[x][y],t=terrainInfo[x]&&terrainInfo[x][y];row.push(b?'b':(t?ni(t.terrain_name):'_'))}grid+=row.join(' ')+'|'}" +
-  'return JSON.stringify({maxX,maxY,gameDay:+gameDay,currentTurn,viewerPId,playerKeys,ban:banUnits,pl:' + PLAYER_ROWS +
+  'return JSON.stringify({maxX,maxY,gameDay:+gameDay,currentTurn,viewerPId,playerKeys,ban:banUnits,lab:typeof labUnits==="undefined"?null:labUnits,pl:' + PLAYER_ROWS +
   ',gen:Object.fromEntries(Object.values(genericUnits).map(g=>[g.units_name,g.units_id])),names,grid,' +
   'bl:Object.values(buildingsInfo).flatMap(c=>Object.values(c)).map(b=>' + BUILDING_ROW + '),ul:' + UNIT_ROWS + '})})()';
 
@@ -86,7 +84,7 @@ export function mergeDyn(base: Snapshot, dyn: DynSnapshot): Snapshot {
 export function expandSnapshot(snap: Snapshot): PageData {
   const page: PageData = {
     maxX: snap.maxX, maxY: snap.maxY, playerKeys: snap.playerKeys, currentTurn: snap.currentTurn,
-    gameDay: snap.gameDay, gameFog: 'N', banUnits: snap.ban ?? [],
+    gameDay: snap.gameDay, gameFog: 'N', banUnits: snap.ban ?? [], labUnits: snap.lab ?? null,
     playersInfo: {}, unitsInfo: {}, buildingsInfo: {}, terrainInfo: {}, genericUnits: {},
   };
   for (const [id, order, funds] of snap.pl) page.playersInfo[id] = { players_order: order, players_funds: funds };
@@ -99,10 +97,11 @@ export function expandSnapshot(snap: Snapshot): PageData {
     (page.buildingsInfo[x] ??= {})[y] = b;
   }
   for (const row of snap.ul) {
-    const [id, pid, name, x, y, hp, fuel, moved, carried] = row.split(';');
+    const [id, pid, name, x, y, hp, fuel, moved, carried, ammo] = row.split(';');
     const u: PageUnit = {
       units_id: Number(id), units_players_id: Number(pid), units_name: name, units_x: Number(x), units_y: Number(y),
       units_hit_points: Number(hp), units_fuel: Number(fuel), units_moved: Number(moved), units_carried: carried,
+      units_ammo: ammo === undefined || ammo === '' ? undefined : Number(ammo),
     };
     page.unitsInfo[id] = u;
   }
