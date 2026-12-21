@@ -1,0 +1,344 @@
+// Game rules: AWBW-style standard play for two players, no fog, no CO effects yet.
+// Pure logic with no I/O, so the same code runs in Node, in the practice page and in the userscript.
+import { CAPTURE_MAX, DMG, T, TERRAIN, UNIT_LIMIT, UNITS } from './data';
+import type { GameMap } from './maps';
+
+export interface Unit {
+  /** Index into UNITS. */
+  type: number;
+  owner: number;
+  /** 1..100; the HP shown in game is ceil(hp / 10). */
+  hp: number;
+  fuel: number;
+  moved: boolean;
+}
+
+export interface GameState {
+  map: GameMap;
+  w: number;
+  h: number;
+  terrain: number[];
+  nb: number[][];
+  /** Current owner per tile: -1 neutral. */
+  owner: number[];
+  /** Capture points left per tile. */
+  capture: number[];
+  units: (Unit | null)[];
+  funds: number[];
+  /** Player to move. */
+  turn: number;
+  day: number;
+  winner: number | null;
+  /** Whether each player has ever had a unit (a player with none left after that loses). */
+  hadUnits: boolean[];
+  /** Unit types that may not be built in this game. */
+  banned: Set<number> | null;
+}
+
+export interface UnitAction {
+  type: 'unit';
+  from: number;
+  to: number;
+  act: 'wait' | 'capture' | 'attack';
+  /** Tile of the unit to attack, for act 'attack'. */
+  target?: number;
+}
+export interface BuildAction { type: 'build'; at: number; unit: number }
+export interface EndAction { type: 'end' }
+export type Action = UnitAction | BuildAction | EndAction;
+
+export interface ActionResult {
+  ok: boolean;
+  error?: string;
+  /** Human-readable log lines for what happened. */
+  events: string[];
+}
+
+/** Returns a number in [0, 1); used for luck. */
+export type Rng = () => number;
+
+export function newGame(map: GameMap): GameState {
+  const n = map.w * map.h;
+  const state: GameState = {
+    map, w: map.w, h: map.h, terrain: map.terrain, nb: map.nb,
+    owner: map.owner.slice(), capture: new Array<number>(n).fill(CAPTURE_MAX), units: new Array<Unit | null>(n).fill(null),
+    funds: [0, 0], turn: 0, day: 1, winner: null, hadUnits: [false, false], banned: null,
+  };
+  // The player moving second starts with one infantry, the usual counter to first-turn advantage.
+  const base = state.terrain.findIndex((t, i) => t === T.BASE && state.owner[i] === 1);
+  if (base >= 0) {
+    state.units[base] = { type: 0, owner: 1, hp: 100, fuel: UNITS[0].fuel, moved: false };
+    state.hadUnits[1] = true;
+  }
+  startTurn(state, []);
+  return state;
+}
+
+export interface UnitPlacement extends Unit { at: number }
+
+/** Builds a state from a position that already exists (used to mirror a game played elsewhere). */
+export function makeState(map: GameMap, o: {
+  units: UnitPlacement[];
+  funds: number[];
+  turn: number;
+  day: number;
+  captures?: Record<number, number>;
+  banned?: Set<number> | null;
+}): GameState {
+  const n = map.w * map.h;
+  const s: GameState = {
+    map, w: map.w, h: map.h, terrain: map.terrain, nb: map.nb,
+    owner: map.owner.slice(), capture: new Array<number>(n).fill(CAPTURE_MAX), units: new Array<Unit | null>(n).fill(null),
+    funds: o.funds.slice(), turn: o.turn, day: o.day, winner: null, hadUnits: [true, true], banned: o.banned ?? null,
+  };
+  for (const u of o.units) s.units[u.at] = { type: u.type, owner: u.owner, hp: u.hp, fuel: u.fuel, moved: !!u.moved };
+  for (const k in o.captures) s.capture[Number(k)] = o.captures[Number(k)]!;
+  return s;
+}
+
+export function clone(s: GameState): GameState {
+  return {
+    ...s,
+    owner: s.owner.slice(), capture: s.capture.slice(), funds: s.funds.slice(), hadUnits: s.hadUnits.slice(),
+    units: s.units.map(u => (u ? { ...u } : null)),
+  };
+}
+
+export const dispHp = (u: Unit): number => Math.ceil(u.hp / 10);
+export const dist = (s: GameState, a: number, b: number): number =>
+  Math.abs((a % s.w) - (b % s.w)) + Math.abs(((a / s.w) | 0) - ((b / s.w) | 0));
+export const xy = (s: GameState, i: number): string => '(' + (i % s.w) + ',' + ((i / s.w) | 0) + ')';
+export const isIndirect = (type: number): boolean => UNITS[type].range[1] > 1;
+
+export function income(s: GameState, p: number): number {
+  let c = 0;
+  for (let i = 0; i < s.owner.length; i++) if (s.owner[i] === p && TERRAIN[s.terrain[i]].income) c++;
+  return c * 1000;
+}
+
+export function countUnits(s: GameState, p: number): number {
+  let c = 0;
+  for (const u of s.units) if (u && u.owner === p) c++;
+  return c;
+}
+
+/**
+ * Tiles the unit at idx can get to this turn: move cost per tile, -1 if unreachable. Reachable
+ * tiles may hold a friendly unit (pass-through only); check before stopping there.
+ * Pass an array as prevOut to also get each tile's predecessor (see pathTo).
+ */
+export function reach(s: GameState, idx: number, prevOut?: number[]): Int16Array {
+  const u = s.units[idx]!, U = UNITS[u.type];
+  const cost = new Int16Array(s.w * s.h).fill(-1);
+  const mp = Math.min(U.move, u.fuel);
+  const buckets: number[][] = [];
+  for (let i = 0; i <= mp; i++) buckets.push([]);
+  cost[idx] = 0; buckets[0].push(idx);
+  for (let c = 0; c <= mp; c++) {
+    const bucket = buckets[c];
+    for (let b = 0; b < bucket.length; b++) {
+      const i = bucket[b];
+      if (cost[i] !== c) continue;
+      for (const j of s.nb[i]) {
+        const tc = TERRAIN[s.terrain[j]].cost[U.mt];
+        if (!tc) continue;
+        const o = s.units[j];
+        if (o && o.owner !== u.owner) continue;
+        const nc = c + tc;
+        if (nc > mp) continue;
+        if (cost[j] === -1 || nc < cost[j]) {
+          cost[j] = nc; buckets[nc].push(j);
+          if (prevOut) prevOut[j] = i;
+        }
+      }
+    }
+  }
+  return cost;
+}
+
+/** Tile-by-tile route (start and end included) for the unit on `from` to walk to `to`. */
+export function pathTo(s: GameState, from: number, to: number): number[] | null {
+  const prev: number[] = [], cost = reach(s, from, prev);
+  if (cost[to] < 0) return null;
+  const path = [to];
+  while (path[0] !== from) path.unshift(prev[path[0]]);
+  return path;
+}
+
+/** Travel cost from the nearest source for a movement type, ignoring units. Infinity if cut off. */
+export function distMap(s: GameState, mt: number, sources: number[]): number[] {
+  const d = new Array<number>(s.w * s.h).fill(Infinity);
+  const q: number[] = [];
+  for (const i of sources) { d[i] = 0; q.push(i); }
+  for (let k = 0; k < q.length; k++) {
+    const i = q[k];
+    for (const j of s.nb[i]) {
+      const tc = TERRAIN[s.terrain[j]].cost[mt];
+      if (!tc) continue;
+      if (d[i] + tc < d[j]) { d[j] = d[i] + tc; q.push(j); }
+    }
+  }
+  return d;
+}
+
+/** Damage % dealt, given both units' displayed HP (1-10), the defender's tile and a luck roll 0-9. */
+export function calcDamage(
+  s: GameState, attType: number, attDisp: number, defType: number, defDisp: number, defIdx: number, luck: number,
+): number {
+  const b = DMG[attType][defType];
+  if (!b) return 0;
+  const stars = UNITS[defType].air ? 0 : TERRAIN[s.terrain[defIdx]].stars;
+  const raw = (b + luck) * (attDisp / 10) * (100 - stars * defDisp) / 100;
+  return Math.floor(Math.ceil(raw * 20 - 1e-9) / 20);
+}
+
+/** Enemy tiles a unit of `type` owned by `owner` could attack when standing on `from`. */
+export function targetsFrom(s: GameState, type: number, owner: number, from: number): number[] {
+  const [lo, hi] = UNITS[type].range, out: number[] = [];
+  for (let i = 0; i < s.units.length; i++) {
+    const e = s.units[i];
+    if (!e || e.owner === owner || !DMG[type][e.type]) continue;
+    const d = dist(s, from, i);
+    if (d >= lo && d <= hi) out.push(i);
+  }
+  return out;
+}
+
+export function canCapture(s: GameState, unit: Unit, idx: number): boolean {
+  return !!UNITS[unit.type].capture && !!TERRAIN[s.terrain[idx]].prop && s.owner[idx] !== unit.owner;
+}
+
+/** Unit types the player to move can build on tile idx right now (ignoring funds). */
+export function buildOptions(s: GameState, idx: number): number[] {
+  const kind = TERRAIN[s.terrain[idx]].build;
+  if (!kind || s.owner[idx] !== s.turn || s.units[idx] || countUnits(s, s.turn) >= UNIT_LIMIT) return [];
+  const out: number[] = [];
+  UNITS.forEach((U, t) => {
+    if (!U.noBuild && (kind === 'air') === !!U.air && !(s.banned && s.banned.has(t))) out.push(t);
+  });
+  return out;
+}
+
+function removeUnit(s: GameState, idx: number): void {
+  s.units[idx] = null;
+  s.capture[idx] = CAPTURE_MAX;
+}
+
+function checkRout(s: GameState, events: string[]): void {
+  if (s.winner !== null) return;
+  for (let p = 0; p < 2; p++) {
+    if (s.hadUnits[p] && countUnits(s, p) === 0) {
+      s.winner = 1 - p;
+      events.push('Player ' + (p + 1) + ' has no units left.');
+    }
+  }
+}
+
+function startTurn(s: GameState, events: string[]): void {
+  const p = s.turn;
+  s.funds[p] += income(s, p);
+  for (let i = 0; i < s.units.length; i++) {
+    const u = s.units[i];
+    if (!u || u.owner !== p) continue;
+    u.moved = false;
+    const U = UNITS[u.type], terr = TERRAIN[s.terrain[i]];
+    const serviced = s.owner[i] === p && terr.repair === (U.air ? 'air' : 'ground');
+    if (serviced) {
+      u.fuel = U.fuel;
+      const d = dispHp(u);
+      let steps = Math.min(2, 10 - d);
+      while (steps > 0 && s.funds[p] < steps * U.cost / 10) steps--;
+      if (steps > 0) {
+        s.funds[p] -= steps * U.cost / 10;
+        u.hp = d + steps >= 10 ? 100 : u.hp + steps * 10;
+      }
+    } else if (U.burn) {
+      u.fuel -= U.burn;
+      if (u.fuel <= 0) {
+        removeUnit(s, i);
+        events.push(U.name + ' at ' + xy(s, i) + ' ran out of fuel and crashed.');
+      }
+    }
+  }
+  checkRout(s, events);
+}
+
+/** Applies an action for the player to move. Mutates the state; on failure nothing changes. */
+export function applyAction(s: GameState, a: Action, rng: Rng = Math.random): ActionResult {
+  const events: string[] = [];
+  const fail = (error: string): ActionResult => ({ ok: false, error, events });
+  if (s.winner !== null) return fail('The game is over.');
+  const me = s.turn;
+
+  if (a.type === 'end') {
+    s.turn = 1 - me;
+    if (s.turn === 0) s.day++;
+    startTurn(s, events);
+    return { ok: true, events };
+  }
+
+  if (a.type === 'build') {
+    if (!buildOptions(s, a.at).includes(a.unit)) return fail('Cannot build that there.');
+    const U = UNITS[a.unit];
+    if (s.funds[me] < U.cost) return fail('Not enough funds.');
+    s.funds[me] -= U.cost;
+    s.units[a.at] = { type: a.unit, owner: me, hp: 100, fuel: U.fuel, moved: true };
+    s.hadUnits[me] = true;
+    events.push('Player ' + (me + 1) + ' builds ' + U.name + ' at ' + xy(s, a.at) + '.');
+    return { ok: true, events };
+  }
+
+  const u = s.units[a.from];
+  if (!u || u.owner !== me || u.moved) return fail('No ready unit there.');
+  const U = UNITS[u.type];
+  const cost = reach(s, a.from)[a.to];
+  if (cost === undefined || cost < 0) return fail('Out of reach.');
+  if (a.to !== a.from && s.units[a.to]) return fail('Tile is occupied.');
+  if (a.act === 'capture' && !canCapture(s, u, a.to)) return fail('Cannot capture there.');
+  if (a.act === 'attack') {
+    if (isIndirect(u.type) && a.to !== a.from) return fail('Indirect units cannot move and fire.');
+    if (a.target === undefined || !targetsFrom(s, u.type, me, a.to).includes(a.target)) return fail('Invalid target.');
+  }
+
+  if (a.to !== a.from) {
+    s.units[a.from] = null;
+    s.capture[a.from] = CAPTURE_MAX;
+    s.units[a.to] = u;
+    u.fuel -= cost;
+  }
+  u.moved = true;
+  const who = 'P' + (me + 1) + ' ' + U.name;
+
+  if (a.act === 'capture') {
+    s.capture[a.to] -= dispHp(u);
+    const terr = TERRAIN[s.terrain[a.to]];
+    if (s.capture[a.to] <= 0) {
+      s.capture[a.to] = CAPTURE_MAX;
+      s.owner[a.to] = me;
+      events.push(who + ' captures the ' + terr.name + ' at ' + xy(s, a.to) + '.');
+      if (s.terrain[a.to] === T.HQ) { s.winner = me; events.push('HQ captured.'); }
+    } else {
+      events.push(who + ' is capturing the ' + terr.name + ' at ' + xy(s, a.to) + ' (' + s.capture[a.to] + ' left).');
+    }
+  } else if (a.act === 'attack') {
+    const target = a.target!;
+    const d = s.units[target]!, D = UNITS[d.type];
+    const dmg = calcDamage(s, u.type, dispHp(u), d.type, dispHp(d), target, Math.floor(rng() * 10));
+    d.hp -= dmg;
+    let line = who + ' hits ' + D.name + ' at ' + xy(s, target) + ' for ' + dmg + '%';
+    if (d.hp <= 0) {
+      removeUnit(s, target);
+      line += ', destroying it';
+    } else if (!isIndirect(u.type) && !isIndirect(d.type) && DMG[d.type][u.type]) {
+      const back = calcDamage(s, d.type, dispHp(d), u.type, dispHp(u), a.to, Math.floor(rng() * 10));
+      u.hp -= back;
+      line += '; takes ' + back + '% back';
+      if (u.hp <= 0) { removeUnit(s, a.to); line += ' and is destroyed'; }
+    }
+    events.push(line + '.');
+    checkRout(s, events);
+  } else if (a.to !== a.from) {
+    events.push(who + ' moves to ' + xy(s, a.to) + '.');
+  }
+  return { ok: true, events };
+}
