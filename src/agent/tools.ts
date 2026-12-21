@@ -5,7 +5,7 @@ import {
   baseDamage, buildOptions, calcDamage, canCapture, canUsePower, dispHp, dist, isIndirect, rangeOf, reach, targetsFrom,
 } from '../engine';
 import type { Action, GameState, Unit } from '../engine';
-import type { Session } from './session';
+import type { GameSession as Session } from './session';
 import type { ToolDef } from './types';
 import { at, describeBoard, tileRanges } from './view';
 
@@ -126,7 +126,7 @@ function int(input: Record<string, unknown>, key: string): number | null {
 }
 
 /** Runs one tool call for the player `me`. */
-export function runTool(session: Session, me: number, name: string, input: Record<string, unknown>): ToolOutcome {
+export async function runTool(session: Session, me: number, name: string, input: Record<string, unknown>): Promise<ToolOutcome> {
   const s = session.state;
   if (name === 'look') return { text: describeBoard(session, me) };
   if (name === 'note') {
@@ -140,8 +140,8 @@ export function runTool(session: Session, me: number, name: string, input: Recor
   if (s.winner !== null) return fail('The game is over.');
   if (s.turn !== me) return fail('It is not your turn.');
 
-  const done = (action: Action, text: (events: string[]) => string): ToolOutcome => {
-    const result = session.apply(action);
+  const done = async (action: Action, text: (events: string[]) => string): Promise<ToolOutcome> => {
+    const result = await session.apply(action);
     return result.ok ? { text: text(result.events), ended: action.type === 'end' } : fail(result.error ?? 'That is not possible.');
   };
 
@@ -198,9 +198,13 @@ export function runTool(session: Session, me: number, name: string, input: Recor
       return fail('#' + targetId + ' is ' + dist(s, to, target) + ' tiles from ' + at(s, to) + '; ' + who + ' attacks at ' + (lo === hi ? lo : lo + '-' + hi) + '.');
     }
     return done({ type: 'unit', from, to, act: 'attack', target }, events => {
-      const mine = s.units[to] === u ? who + ' now hp ' + dispHp(u) : who + ' was destroyed';
-      const theirs = s.units[target] === e ? '#' + targetId + ' now hp ' + dispHp(e) : '#' + targetId + ' was destroyed';
-      return events.join(' ') + ' ' + mine + '; ' + theirs + '.';
+      // Look both units up again by number: the position has changed, and in a live game the
+      // unit objects are replaced with what AWBW reports.
+      const after = (unitId: number, label: string) => {
+        const tile = session.tileOf(unitId), unit = tile === undefined ? null : s.units[tile];
+        return unit ? label + ' now hp ' + dispHp(unit) : label + ' was destroyed';
+      };
+      return events.join(' ') + ' ' + after(id, who) + '; ' + after(targetId!, '#' + targetId) + '.';
     });
   }
   return fail('There is no tool called "' + name + '".');

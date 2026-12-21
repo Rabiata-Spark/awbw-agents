@@ -6,7 +6,7 @@
 import { nextAction } from '../bot/heuristic';
 import type { AgentConfig } from './config';
 import { buildSystemPrompt } from './prompt';
-import type { Session } from './session';
+import type { GameSession as Session } from './session';
 import { loadSkills } from './skills';
 import { TOOLS, runTool } from './tools';
 import { NO_USAGE, addUsage } from './types';
@@ -97,7 +97,7 @@ export async function playTurn(agent: Agent, session: Session, hooks: TurnHooks 
 
         const results: ToolResult[] = [];
         for (const call of reply.toolCalls) {
-          const outcome = runTool(session, me, call.name, call.input);
+          const outcome = await runTool(session, me, call.name, call.input);
           results.push({ id: call.id, name: call.name, text: outcome.text, isError: outcome.isError });
           hooks.onTool?.(call.name, call.input, outcome.text, !!outcome.isError);
           if (outcome.note !== undefined) agent.note = outcome.note;
@@ -133,7 +133,7 @@ export async function playTurn(agent: Agent, session: Session, hooks: TurnHooks 
   } else {
     // Finish the turn with the built-in bot so the game always moves on.
     for (let guard = 0; myTurn() && guard < 500; guard++) {
-      if (!session.apply(nextAction(s, agent.config.fallback)).ok) session.apply({ type: 'end' });
+      if (!(await session.apply(nextAction(s, agent.config.fallback))).ok) await session.apply({ type: 'end' });
       report.fallbackActions++;
     }
   }

@@ -2,7 +2,7 @@
 // be run and tested end to end without an API key or any cost.
 import { nextAction } from '../../bot/heuristic';
 import type { LevelName } from '../../bot/heuristic';
-import type { Session } from '../session';
+import type { GameSession as Session } from '../session';
 import { actionToCall } from '../tools';
 import { NO_USAGE } from '../types';
 import type { ConversationOptions, ModelProvider, ModelReply, TurnInput } from '../types';

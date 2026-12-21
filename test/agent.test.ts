@@ -50,47 +50,47 @@ test('the board is described with numbered units', () => {
   assert.match(text, /Neutral properties \(1\): City \(4,0\)/);
 });
 
-test('unit_options shows reach, captures and attacks with damage both ways', () => {
+test('unit_options shows reach, captures and attacks with damage both ways', async () => {
   const session = skirmish();
-  const tank = runTool(session, 0, 'unit_options', { unit: 1 }).text;
+  const tank = (await runTool(session, 0, 'unit_options', { unit: 1 })).text;
   assert.match(tank, /#3 Infantry hp 10 at \(5,0\) on Road/);
   assert.match(tank, /from \(4,0\) on City: 75-84%, takes \d+(-\d+)?% back/);
-  const infantry = runTool(session, 0, 'unit_options', { unit: 2 }).text;
+  const infantry = (await runTool(session, 0, 'unit_options', { unit: 2 })).text;
   assert.match(infantry, /Can capture: City \(4,0\) \(neutral\)/);
   assert.match(infantry, /Can end its turn on \d+ tiles: y=0: x /);
-  assert.ok(runTool(session, 0, 'unit_options', { unit: 3 }).isError, 'an enemy unit');
-  assert.ok(runTool(session, 0, 'unit_options', { unit: 99 }).isError);
+  assert.ok((await runTool(session, 0, 'unit_options', { unit: 3 })).isError, 'an enemy unit');
+  assert.ok((await runTool(session, 0, 'unit_options', { unit: 99 })).isError);
 });
 
-test('action tools change the game, and bad calls are refused with a reason', () => {
+test('action tools change the game, and bad calls are refused with a reason', async () => {
   const session = skirmish(), s = session.state;
-  const refuse = (name: string, input: Record<string, unknown>, why: RegExp) => {
+  const refuse = async (name: string, input: Record<string, unknown>, why: RegExp) => {
     const before = JSON.stringify(s.units);
-    const out = runTool(session, 0, name, input);
+    const out = await runTool(session, 0, name, input);
     assert.ok(out.isError, name + ' should be refused');
     assert.match(out.text, why);
     assert.equal(JSON.stringify(s.units), before, 'a refused call changes nothing');
   };
-  refuse('move', { unit: 1, x: 9, y: 0 }, /off the map/);
-  refuse('move', { unit: 1, x: 2, y: 0 }, /already a unit/);
-  refuse('move', { unit: 3, x: 4, y: 0 }, /enemy unit/);
-  refuse('capture', { unit: 1, x: 4, y: 0 }, /Only Infantry and Mech/);
-  refuse('attack', { unit: 2, x: 3, y: 0, target: 3 }, /2 tiles from/);
-  refuse('attack', { unit: 1, x: 4, y: 0, target: 2 }, /your own unit/);
-  refuse('build', { x: 0, y: 0, unit_type: 'Bomber' }, /cannot be built there/);
-  refuse('build', { x: 0, y: 0, unit_type: 'Neotank' }, /costs 22000 and you have 9000/);
-  refuse('use_power', { kind: 'scop' }, /not ready/);
-  refuse('teleport', {}, /no tool called/);
-  assert.ok(runTool(session, 1, 'end_turn', {}).isError, 'not the other player\'s turn');
+  await refuse('move', { unit: 1, x: 9, y: 0 }, /off the map/);
+  await refuse('move', { unit: 1, x: 2, y: 0 }, /already a unit/);
+  await refuse('move', { unit: 3, x: 4, y: 0 }, /enemy unit/);
+  await refuse('capture', { unit: 1, x: 4, y: 0 }, /Only Infantry and Mech/);
+  await refuse('attack', { unit: 2, x: 3, y: 0, target: 3 }, /2 tiles from/);
+  await refuse('attack', { unit: 1, x: 4, y: 0, target: 2 }, /your own unit/);
+  await refuse('build', { x: 0, y: 0, unit_type: 'Bomber' }, /cannot be built there/);
+  await refuse('build', { x: 0, y: 0, unit_type: 'Neotank' }, /costs 22000 and you have 9000/);
+  await refuse('use_power', { kind: 'scop' }, /not ready/);
+  await refuse('teleport', {}, /no tool called/);
+  assert.ok((await runTool(session, 1, 'end_turn', {})).isError, 'not the other player\'s turn');
 
-  const hit = runTool(session, 0, 'attack', { unit: 1, x: 4, y: 0, target: 3 });
+  const hit = await runTool(session, 0, 'attack', { unit: 1, x: 4, y: 0, target: 3 });
   assert.ok(!hit.isError, hit.text);
   assert.match(hit.text, /#1 Tank now hp 10; #3 now hp 3\./);
   assert.equal(session.tileOf(1), 4, 'the unit keeps its number after moving');
-  refuse('move', { unit: 1, x: 3, y: 0 }, /already acted/);
-  assert.match(runTool(session, 0, 'build', { x: 0, y: 0, unit_type: 'Tank' }).text, /Built Tank at \(0,0\) as #4\. Funds left: 2000\./);
-  assert.ok(runTool(session, 0, 'move', { unit: '2', x: '3', y: 0 }).text.includes('moved to (3,0)'), 'numbers sent as strings are accepted');
-  const end = runTool(session, 0, 'end_turn', {});
+  await refuse('move', { unit: 1, x: 3, y: 0 }, /already acted/);
+  assert.match((await runTool(session, 0, 'build', { x: 0, y: 0, unit_type: 'Tank' })).text, /Built Tank at \(0,0\) as #4\. Funds left: 2000\./);
+  assert.ok((await runTool(session, 0, 'move', { unit: '2', x: '3', y: 0 })).text.includes('moved to (3,0)'), 'numbers sent as strings are accepted');
+  const end = await runTool(session, 0, 'end_turn', {});
   assert.ok(end.ended);
   assert.equal(s.turn, 1);
 });
@@ -102,7 +102,7 @@ test('a scripted agent plays whole games through the tools without a single reje
     const s = session.state;
     let turns = 0;
     while (s.winner === null && s.day <= 16) {
-      if (s.turn !== side) { session.apply(nextAction(s, 'hard')); continue; }
+      if (s.turn !== side) { session.applyNow(nextAction(s, 'hard')); continue; }
       const report = await playTurn(agent, session);
       assert.notEqual(report.endedBy, 'fallback', report.reason);
       assert.equal(report.rejected, 0);
@@ -154,8 +154,8 @@ test('notes carry to the next turn, with news of what the enemy did', async () =
   const agent = createAgent(config(), scriptedProvider(script));
   await playTurn(agent, session);
   assert.equal(agent.note, 'Take the city, then push east.');
-  session.apply({ type: 'unit', from: 5, to: 4, act: 'capture' });
-  session.apply({ type: 'end' });
+  session.applyNow({ type: 'unit', from: 5, to: 4, act: 'capture' });
+  session.applyNow({ type: 'end' });
   await playTurn(agent, session);
   assert.match(briefings[0], /first turn; you have no note yet/);
   assert.match(briefings[1], /Your note from last turn:\nTake the city, then push east\./);

@@ -3,7 +3,24 @@
 import { applyAction } from '../engine';
 import type { Action, ActionResult, GameState, Rng } from '../engine';
 
-export class Session {
+/**
+ * A game an agent can play in. The local Session below runs on the rules engine; LiveSession
+ * (live.ts) plays the same way through AWBW.
+ */
+export interface GameSession {
+  /** The current position. The object stays the same for the whole game and is updated in place. */
+  readonly state: GameState;
+  /** The number of the unit on a tile. */
+  idAt(tile: number): number | undefined;
+  /** The tile a unit stands on, or undefined once it is gone. */
+  tileOf(id: number): number | undefined;
+  /** Performs an action for the player to move. */
+  apply(action: Action): Promise<ActionResult>;
+  /** What the other side has done since this player last asked. Asking clears it. */
+  takeNews(player: number): string[];
+}
+
+export class Session implements GameSession {
   /** Tile index -> unit number. */
   private readonly ids = new Map<number, number>();
   private nextId = 1;
@@ -26,7 +43,12 @@ export class Session {
   }
 
   /** Applies an action for the player to move and keeps unit numbers in step with the board. */
-  apply(action: Action): ActionResult {
+  async apply(action: Action): Promise<ActionResult> {
+    return this.applyNow(action);
+  }
+
+  /** The same, without waiting: the local engine answers at once. */
+  applyNow(action: Action): ActionResult {
     const s = this.state, mover = s.turn;
     const result = applyAction(s, action, this.rng);
     if (!result.ok) return result;

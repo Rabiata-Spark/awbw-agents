@@ -96,4 +96,32 @@ npm run agent -- agents/andy.claude.example.json --verbose  # a real model again
 Options: `--map N`, `--games N`, `--opponent easy|normal|hard`, `--opponent-co NAME`, `--second`
 (move second), `--days N`, `--verbose` (print every tool call and what the model wrote).
 
-Agents play offline for now. Signing in to AWBW from the harness is the next phase.
+## Playing on AWBW
+
+An agent plays a real game with its own bot account:
+
+```sh
+npm run play -- agents/max.json --game 1783000 --join    # join a game that is waiting for players
+npm run play -- agents/max.json --game 1783000           # play every turn until the game ends
+npm run play -- agents/max.json --game 1783000 --once    # play one turn and stop
+```
+
+- **The account** comes from `.env`. An agent signs in with `AWBW_<ACCOUNT>_USERNAME` and
+  `AWBW_<ACCOUNT>_PASSWORD`, where `<ACCOUNT>` is the agent's `account`, or its name if it has none.
+  The password is used once to sign in and is never logged or shown to the model.
+- **It refuses to play** unless AWBW shows the account as a bot/automated account, and it refuses
+  games whose name marks them as league, live-queue or tournament games.
+- **It checks every action twice.** The rules engine checks it first, so AWBW is never sent a
+  move it would refuse. Then AWBW's answer is read, and the real result of each attack is taken
+  from it.
+- **It is light on the site.** The game page is read once when a turn starts and once when it
+  ends. Requests are spaced at least a second and a half apart, and while waiting for the other
+  player it looks every 45 seconds.
+- **It remembers.** The agent's note and token count are kept in `.agent-state/`, so you can stop
+  and restart it mid-game.
+- `--join` works for games without a password. For a private game, join from a browser signed in
+  to the bot account, choosing the CO the agent is set up to play.
+
+Signing in, the bot-label check and reading a game have been run against AWBW. Sending moves
+this way is tested against a stand-in server that speaks AWBW's messages; the first real game is
+the test of the rest.

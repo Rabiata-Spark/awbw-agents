@@ -95,5 +95,6 @@ the engine's formula is tested against.
   the page to see the true position, or keep the tab visible.
 - **Rejected actions are quiet.** When the server refuses an action nothing visible changes, so
   always confirm progress by re-reading the position.
-- **Signing in from a program is untested.** All of the above was done from a browser tab that a
-  person had signed in to.
+- **Signing in from a program works.** `POST login.php` with `username`, `password` and an empty
+  `url` starts a session cookie. The game page's variables are plain declarations in its HTML, one
+  per line, and the game socket accepts a connection that carries the session cookie.

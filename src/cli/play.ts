@@ -1,0 +1,115 @@
+// Plays an agent in a real game on AWBW, with the agent's own bot account.
+//
+//   npm run play -- agents/max.json --game 1783000            play every turn until the game ends
+//   npm run play -- agents/max.json --game 1783000 --once     play one turn (or report whose turn it is) and stop
+//   npm run play -- agents/max.json --game 1783000 --join     join a game that is waiting for players, then stop
+//
+// The account comes from .env: an agent whose "account" is "max" (the default is its name) signs
+// in with AWBW_MAX_USERNAME and AWBW_MAX_PASSWORD. Model keys come from .env too.
+//
+// It refuses to play unless the account is marked on AWBW as a bot/automated account, and it
+// refuses league, live-queue and tournament games. See docs/responsible-use.md.
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { AwbwClient } from '../awbw';
+import { createAgent, createProvider, loadAgentConfig, playTurn } from '../agent';
+import type { Usage } from '../agent';
+import { LiveSession } from '../agent/live';
+
+const args = process.argv.slice(2);
+const option = (name: string): string | undefined => {
+  const i = args.indexOf(name);
+  return i >= 0 ? args[i + 1] : undefined;
+};
+const file = args.find(a => a.endsWith('.json'));
+const gameId = Number(option('--game'));
+if (!file || !Number.isInteger(gameId) || gameId <= 0) {
+  console.error('Usage: npm run play -- <agent.json> --game <AWBW game id> [--once] [--join] [--poll seconds] [--verbose]');
+  process.exit(2);
+}
+const once = args.includes('--once'), verbose = args.includes('--verbose');
+const pollMs = Math.max(20, Number(option('--poll')) || 45) * 1000;
+const sleep = (ms: number) => new Promise<void>(r => setTimeout(r, ms));
+const stamp = () => new Date().toTimeString().slice(0, 8);
+const fail = (message: string): never => { console.error(message); process.exit(1); };
+
+if (existsSync('.env')) process.loadEnvFile('.env');
+const config = loadAgentConfig(file);
+const key = (config.account ?? config.name).toUpperCase().replace(/[^A-Z0-9]+/g, '_');
+const username = process.env['AWBW_' + key + '_USERNAME'], password = process.env['AWBW_' + key + '_PASSWORD'];
+if (!username || !password) {
+  fail('No AWBW account for ' + config.name + '. Fill in AWBW_' + key + '_USERNAME and AWBW_' + key + '_PASSWORD in the .env file.');
+}
+
+console.log(stamp() + ' Signing in to AWBW as the account for ' + config.name + '…');
+const client = await AwbwClient.signIn(username!, password!).catch(e => fail(e instanceof Error ? e.message : String(e)));
+if (!(await client.isMarkedAsBot())) {
+  fail('This account is not marked as a bot on AWBW, so the agent will not play with it.\n' +
+    'AWBW allows bots only on accounts labelled as automated. Sign in to that account in a browser, open Settings,\n' +
+    'tick "Is a bot/automated account" and save. AWBW says this cannot be undone, so use an account made for the bot.');
+}
+
+if (args.includes('--join')) {
+  const { countries, html } = await client.joinOptions(gameId);
+  if (!countries.length) fail('Game ' + gameId + ' has no free seat to join. It may be full, started, or need a password.');
+  if (/type=["']?password/i.test(html)) fail('Game ' + gameId + ' asks for a password. Join it from a browser signed in to the bot account.');
+  const coId = (await client.coIds())[config.co];
+  if (!coId) fail('AWBW has no CO called ' + config.co + '.');
+  await client.join(gameId, countries[0].id, coId);
+  console.log(stamp() + ' Asked to join game ' + gameId + ' as ' + config.co + ' (' + countries[0].name + '). Check the game on AWBW.');
+  process.exit(0);
+}
+
+const session = await LiveSession.open(client, gameId).catch(e => fail(e instanceof Error ? e.message : String(e)));
+if (/^(GL |live league|live queue)|tournament|league/i.test(session.name)) {
+  fail('"' + session.name + '" looks like a league, live-queue or tournament game. AWBW does not allow bots in those.');
+}
+if (session.co.toLowerCase() !== config.co.toLowerCase()) {
+  fail('The account joined this game as ' + session.co + ', but ' + config.name + ' is set up to play ' + config.co + '.');
+}
+
+const agent = createAgent(config, createProvider(config, session));
+// What the agent remembers between turns is kept on disk, so stopping and restarting loses nothing.
+const stateFile = join('.agent-state', config.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-' + gameId + '.json');
+if (existsSync(stateFile)) {
+  const saved = JSON.parse(readFileSync(stateFile, 'utf8')) as { note?: string; usage?: Usage };
+  agent.note = saved.note ?? '';
+  if (saved.usage) agent.usage = saved.usage;
+}
+const save = () => { mkdirSync('.agent-state', { recursive: true }); writeFileSync(stateFile, JSON.stringify({ note: agent.note, usage: agent.usage }, null, 2)); };
+
+console.log(stamp() + ' ' + config.name + ' (' + config.co + ', ' + config.provider + ' ' + (config.model ?? '') + ') is in "' + session.name + '", game ' + gameId + '.');
+if (agent.missingSkills.length) console.log('Skills not found, playing without them: ' + agent.missingSkills.join(', '));
+
+let waiting = false;
+for (;;) {
+  const s = session.state;
+  if (session.ended || s.winner !== null) {
+    console.log(stamp() + ' The game is over' + (s.winner === null ? '.' : s.winner === session.me ? ': ' + config.name + ' won.' : ': ' + config.name + ' lost.'));
+    break;
+  }
+  if (s.turn !== session.me) {
+    if (once) { console.log(stamp() + ' It is the other player\'s turn (day ' + s.day + ').'); break; }
+    if (!waiting) console.log(stamp() + ' Waiting for the other player (day ' + s.day + ')…');
+    waiting = true;
+    await sleep(pollMs);
+    await session.refresh().catch(e => console.error(stamp() + ' Could not read the game: ' + (e instanceof Error ? e.message : e)));
+    continue;
+  }
+  waiting = false;
+  console.log(stamp() + ' Day ' + s.day + ': playing…');
+  const report = await playTurn(agent, session, {
+    onTool: verbose ? (name, input, result, isError) => console.log('    ' + (isError ? '✗ ' : '  ') + name + ' ' + JSON.stringify(input) + (isError ? ' -> ' + result : '')) : undefined,
+  });
+  save();
+  console.log(stamp() + ' Day ' + report.day + ' done: ' + report.actions.length + ' actions in ' + report.steps + ' requests, ' +
+    (report.usage.input + report.usage.output) + ' tokens (' + report.usage.cachedInput + ' cached)' +
+    (report.rejected ? ', ' + report.rejected + ' rejected calls' : '') +
+    (report.endedBy === 'fallback' ? '. The built-in bot finished the turn: ' + report.reason : '') + '.');
+  if (verbose) for (const line of report.commentary) console.log('    "' + line.replace(/\s+/g, ' ').slice(0, 300) + '"');
+  if (once) break;
+  // Make sure the local copy matches AWBW before waiting for the next turn.
+  if (s.winner === null) await session.refresh().catch(() => undefined);
+}
+client.close();
+console.log('Tokens used in this game so far: ' + agent.usage.input + ' in (' + agent.usage.cachedInput + ' cached), ' + agent.usage.output + ' out.');

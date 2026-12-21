@@ -13,6 +13,7 @@
     "test": "tsx --test test/*.test.ts",
     "build": "node scripts/build.mjs",
     "agent": "tsx src/cli/agent.ts",
+    "play": "tsx src/cli/play.ts",
     "plan": "tsx src/cli/plan.ts",
     "arena": "tsx src/cli/arena.ts",
     "check-replay": "tsx src/cli/check-replay.ts",

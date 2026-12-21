@@ -34,16 +34,21 @@ Still to do:
 - Games with more than two players, and teams.
 - **Done when** the engine reproduces real AWBW replays with those COs, move for move.
 
-## Phase 2 — Connecting to AWBW
+## Phase 2 — Connecting to AWBW (in progress)
 
-- Account manager: the user adds an account once; the password is kept in the operating system's
-  credential store, never in the repository and never shown to a model.
-- Game reader, action sender and turn watcher, built on the message format in
-  [awbw-protocol.md](awbw-protocol.md).
-- Polite by design: a slow request rate and one connection per game.
-- **Open question:** signing in from the harness is unproven. So far moves have only been sent
-  from a browser tab that a person signed in to.
-- **Done when** an agent plays a full casual game unattended.
+Done:
+
+- Sign-in from the harness with an account from `.env`, never shown to a model. Run against AWBW.
+- A check that the account is labelled as a bot on AWBW, and a refusal to play league, live-queue
+  and tournament games.
+- Game reader, action sender and turn watcher (`npm run play`), built on the message format in
+  [awbw-protocol.md](awbw-protocol.md). One page read per turn, spaced requests.
+
+Still to do:
+
+- Play a full casual game unattended and fix what it turns up.
+- Keep passwords in the operating system's credential store instead of `.env`.
+- Joining password-protected games, and creating games.
 
 ## Phase 3 — The agent harness (in progress)
 

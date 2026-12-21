@@ -1,7 +1,7 @@
 // The board as text, for a model to read.
 import { CAPTURE_MAX, T, TERRAIN, UNITS, canUsePower, dispHp, income, powerPrice } from '../engine';
 import type { GameState } from '../engine';
-import type { Session } from './session';
+import type { GameSession as Session } from './session';
 
 const TERRAIN_CHAR: Record<number, string> = {
   [T.PLAIN]: '.', [T.MOUNTAIN]: '^', [T.WOOD]: 't', [T.RIVER]: 'r', [T.ROAD]: '=', [T.SEA]: '~', [T.SHOAL]: 's',

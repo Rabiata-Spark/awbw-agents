@@ -16,10 +16,11 @@ moves, guided by skills that teach general play, individual COs and team play.
   They are based on AWBW's data and a study of high-level games, described in
   [docs/skills-research.md](docs/skills-research.md). **Whether they make agents play better has
   not been measured yet.**
-- The code that reads an AWBW game page and sends moves in the site's own format, played end to
-  end in a live casual game by the built-in bot.
+- Playing on AWBW: an agent signs in with its own labelled bot account and plays a casual game
+  (`npm run play`). Sign-in and reading a game have been run against the site; **no agent has
+  finished a real game yet.** The built-in bot has, through the userscript.
 
-Not built yet: agents signing in to AWBW, and team games. See the [roadmap](docs/roadmap.md).
+Not built yet: team games. See the [roadmap](docs/roadmap.md).
 
 This project is unofficial. It is not affiliated with or endorsed by AWBW, Nintendo or
 Intelligent Systems.
@@ -43,7 +44,7 @@ first. In short:
 | `src/agent` | The agent harness: model providers, the tools a model plays through, and the turn loop. |
 | `agents` | One JSON file per agent: its CO, model, skills and limits. |
 | `src/bot` | The heuristic bot: the agents' fallback, and the baseline they must beat. |
-| `src/awbw` | Translation between an AWBW game page and the engine, in both directions, and the replay checker. |
+| `src/awbw` | The AWBW client (sign in, read a game, send moves), translation between a game page and the engine, and the replay checker. |
 | `src/userscript` | A userscript that plays the heuristic bot's turn on an AWBW game page. |
 | `src/sparring` | An offline practice board to play the heuristic bot in a browser. |
 | `src/cli` | Command-line tools: run an agent, plan moves for a dumped position, check a replay, and a bot-vs-bot arena. |
@@ -59,6 +60,7 @@ npm install
 npm test          # engine, bot and AWBW translation tests
 npm run build     # writes dist/play.html and dist/awbw-connector.user.js
 npm run agent -- agents/demo.scripted.json   # dry run of the agent harness: no key, no cost
+npm run play -- agents/max.json --game <id>  # play a real casual game on AWBW as a bot account
 npm run arena     # heuristic bot against itself
 npm run check-replay -- replay.json   # compare the engine with a recorded AWBW game
 ```

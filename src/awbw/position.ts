@@ -32,6 +32,8 @@ export interface PagePlayer {
   players_order: number;
   players_funds: number | string;
   users_username?: string;
+  /** 'Y' once the player is out of the game. */
+  players_eliminated?: string;
   co_name?: string;
   /** The power meter. Power values on the page are funds of damage times ten. */
   players_co_power?: number | string;
