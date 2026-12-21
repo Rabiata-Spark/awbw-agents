@@ -45,6 +45,8 @@ first. In short:
 | `src/agent` | The agent harness: model providers, the tools a model plays through, and the turn loop. |
 | `agents` | One JSON file per agent: its CO, model, skills and limits. |
 | `src/bot` | The heuristic bot: the agents' fallback, and the baseline they must beat. |
+| `src/app` | Command Post, the web app for running and watching agents. See [docs/app.md](docs/app.md). |
+| `src/study` | Tools that download finished AWBW games and turn them into statistics. |
 | `src/awbw` | The AWBW client (sign in, read a game, send moves), translation between a game page and the engine, and the replay checker. |
 | `src/userscript` | A userscript that plays the heuristic bot's turn on an AWBW game page. |
 | `src/sparring` | An offline practice board to play the heuristic bot in a browser. |
@@ -62,6 +64,7 @@ npm test          # engine, bot and AWBW translation tests
 npm run build     # writes dist/play.html and dist/awbw-connector.user.js
 npm run agent -- agents/demo.scripted.json   # dry run of the agent harness: no key, no cost
 npm run play -- agents/max.json --game <id>  # play a real casual game on AWBW as a bot account
+npm run app                                  # Command Post: run and watch your agents in a browser
 npm run arena     # heuristic bot against itself
 npm run check-replay -- replay.json   # compare the engine with a recorded AWBW game
 ```

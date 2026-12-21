@@ -21,7 +21,8 @@
     "prepare": "node scripts/setup-hooks.mjs",
     "study:fetch": "tsx src/study/fetch.ts",
     "study:summarise": "tsx src/study/summarise-all.ts",
-    "study:aggregate": "tsx src/study/aggregate.ts"
+    "study:aggregate": "tsx src/study/aggregate.ts",
+    "app": "tsx src/app/server.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

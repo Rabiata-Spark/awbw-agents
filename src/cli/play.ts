@@ -13,7 +13,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { AwbwClient } from '../awbw';
-import { hasWon } from '../engine';
+import { TERRAIN, UNITS, dispHp, hasWon } from '../engine';
 import { createAgent, createProvider, loadAgentConfig, playTurn } from '../agent';
 import type { Usage } from '../agent';
 import { LiveSession } from '../agent/live';
@@ -96,13 +96,34 @@ if (args.includes('--resign')) {
 
 const agent = createAgent(config, createProvider(config, session));
 // What the agent remembers between turns is kept on disk, so stopping and restarting loses nothing.
+interface TurnRecord { day: number; actions: number; requests: number; input: number; cached: number; output: number; rejected: number; finishedBy: string }
+const turns: TurnRecord[] = [];
+const byModel: Record<string, Usage> = {};
+const modelName = config.model ?? config.provider;
 const stateFile = join('.agent-state', config.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-' + gameId + '.json');
 if (existsSync(stateFile)) {
-  const saved = JSON.parse(readFileSync(stateFile, 'utf8')) as { note?: string; usage?: Usage };
+  const saved = JSON.parse(readFileSync(stateFile, 'utf8')) as { note?: string; usage?: Usage; turns?: TurnRecord[]; usageByModel?: Record<string, Usage> };
   agent.note = saved.note ?? '';
   if (saved.usage) agent.usage = saved.usage;
+  if (Array.isArray(saved.turns)) turns.push(...saved.turns);
+  // Tokens are kept per model, because an agent can change model mid-game and they are priced differently.
+  Object.assign(byModel, saved.usageByModel ?? (saved.usage ? { [modelName]: saved.usage } : {}));
 }
-const save = () => { mkdirSync('.agent-state', { recursive: true }); writeFileSync(stateFile, JSON.stringify({ note: agent.note, usage: agent.usage }, null, 2)); };
+/**
+ * Writes what the agent remembers, where it stands, and a picture of the board as it sees it.
+ * The Command Post app reads these files; nothing in them is secret.
+ */
+const save = (status: string) => {
+  const s = session.state;
+  mkdirSync('.agent-state', { recursive: true });
+  writeFileSync(stateFile, JSON.stringify({ note: agent.note, usage: agent.usage, usageByModel: byModel, status, day: s.day, updated: new Date().toISOString(), turns: turns.slice(-80) }, null, 2));
+  const kinds = TERRAIN.map(t => t.name);
+  const units = s.units.flatMap((u, i) => (u ? [{ i, t: UNITS[u.type].abbr ?? UNITS[u.type].name, o: u.owner, hp: dispHp(u) }] : []));
+  writeFileSync(stateFile.replace(/\.json$/, '.board.json'), JSON.stringify({
+    w: s.w, h: s.h, kinds, terrain: s.terrain, owner: s.owner, units, day: s.day, turn: s.turn, me: session.me, team: s.team, alive: s.alive,
+    cos: s.co.map(c => c.name), funds: s.funds, fog: s.fog, weather: s.weather, name: session.name, updated: new Date().toISOString(),
+  }));
+};
 
 console.log(stamp() + ' ' + config.name + ' (' + config.co + ', ' + config.provider + ' ' + (config.model ?? '') + ') is in "' + session.name + '", game ' + gameId + '.');
 if (agent.missingSkills.length) console.log('Skills not found, playing without them: ' + agent.missingSkills.join(', '));
@@ -111,6 +132,7 @@ let waiting = false;
 for (;;) {
   const s = session.state;
   if (session.ended || s.winner !== null) {
+    save('The game is over');
     console.log(stamp() + ' The game is over' + (s.winner === null ? '.' : hasWon(s, session.me) ? ': ' + config.name + '\'s side won.' : ': ' + config.name + '\'s side lost.'));
     break;
   }
@@ -118,6 +140,7 @@ for (;;) {
     if (once) { console.log(stamp() + ' It is player ' + (s.turn + 1) + '\'s turn (day ' + s.day + ').'); break; }
     if (!s.alive[session.me]) { console.log(stamp() + ' ' + config.name + ' is out of the game.'); break; }
     if (!waiting) console.log(stamp() + ' Waiting for player ' + (s.turn + 1) + ' (day ' + s.day + ')…');
+    save('Waiting for player ' + (s.turn + 1));
     waiting = true;
     await sleep(pollMs);
     await session.refresh().catch(e => console.error(stamp() + ' Could not read the game: ' + (e instanceof Error ? e.message : e)));
@@ -125,10 +148,14 @@ for (;;) {
   }
   waiting = false;
   console.log(stamp() + ' Day ' + s.day + ': playing…');
+  save('Playing day ' + s.day);
   const report = await playTurn(agent, session, {
     onTool: verbose ? (name, input, result, isError) => console.log('    ' + (isError ? '✗ ' : '  ') + name + ' ' + JSON.stringify(input) + (isError ? ' -> ' + result : '')) : undefined,
   });
-  save();
+  const sofar = byModel[modelName] ?? { input: 0, output: 0, cachedInput: 0 };
+  byModel[modelName] = { input: sofar.input + report.usage.input, output: sofar.output + report.usage.output, cachedInput: sofar.cachedInput + report.usage.cachedInput };
+  turns.push({ day: report.day, actions: report.actions.length, requests: report.steps, input: report.usage.input, cached: report.usage.cachedInput, output: report.usage.output, rejected: report.rejected, finishedBy: report.endedBy });
+  save('Finished day ' + report.day);
   console.log(stamp() + ' Day ' + report.day + ' done: ' + report.actions.length + ' actions in ' + report.steps + ' requests, ' +
     (report.usage.input + report.usage.output) + ' tokens (' + report.usage.cachedInput + ' cached)' +
     (report.rejected ? ', ' + report.rejected + ' rejected calls' : '') +

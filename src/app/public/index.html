@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Command Post</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Big+Shoulders+Display:wght@700;900&family=DM+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="masthead">
+  <h1 class="wordmark">Command Post</h1>
+  <nav class="views" aria-label="Sections">
+    <button type="button" data-view="agents" aria-current="page">Agents</button>
+    <button type="button" data-view="skills">Skills</button>
+    <button type="button" data-view="keys">Keys and accounts</button>
+  </nav>
+  <p class="spend" id="spend" title="An estimate from token counts at list prices. Cache-write charges are not included."></p>
+</header>
+
+<main id="main">
+  <!-- Agents: the roster on the left, the selected agent's game on the right. -->
+  <section id="view-agents" class="view">
+    <aside class="roster" aria-label="Agents">
+      <ul id="roster" class="chits"></ul>
+      <button type="button" class="ghost" id="add-agent">Add an agent</button>
+    </aside>
+    <div class="field" id="field" aria-live="polite"></div>
+  </section>
+
+  <section id="view-skills" class="view" hidden>
+    <aside class="roster" aria-label="Skills"><ul id="skill-list" class="plain-list"></ul></aside>
+    <article class="field prose" id="skill-text"></article>
+  </section>
+
+  <section id="view-keys" class="view" hidden>
+    <div class="field wide">
+      <h2>Keys and accounts</h2>
+      <p class="lede">Model keys pay for the thinking. AWBW accounts are the players. What you save here is written to the <code>.env</code> file on this machine and never shown again, here or to a model.</p>
+      <table class="ledger" id="secrets"><thead><tr><th scope="col">Name</th><th scope="col">Status</th><th scope="col">Set a new value</th></tr></thead><tbody></tbody></table>
+      <p class="fine">An AWBW account must be marked as a bot in its AWBW settings before an agent will play with it, and bots may only join casual games.</p>
+    </div>
+  </section>
+</main>
+
+<dialog id="editor">
+  <form method="dialog" id="editor-form">
+    <h2 id="editor-title">Add an agent</h2>
+    <div class="grid2">
+      <label>File name <input name="id" required pattern="[a-z0-9][a-z0-9._-]{0,40}" placeholder="max"><small>Lower-case letters, digits and dashes.</small></label>
+      <label>Name <input name="name" required placeholder="Max"></label>
+      <label>CO <select name="co" required></select></label>
+      <label>Thinks with <select name="provider"><option value="openai">OpenAI</option><option value="anthropic">Claude</option><option value="gemini">Gemini</option><option value="scripted">Built-in bot only (free)</option></select></label>
+      <label>Model <input name="model" list="models" placeholder="gpt-6-luna"><datalist id="models"></datalist></label>
+      <label>Effort <select name="effort"><option value="">Model default</option><option>low</option><option>medium</option><option>high</option></select></label>
+      <label>Requests per turn <input name="maxStepsPerTurn" type="number" min="1" value="60"><small>After this the built-in bot finishes the turn.</small></label>
+      <label>Tokens per game <input name="maxTokensPerGame" type="number" min="1" value="30000000"><small>After this the built-in bot plays alone.</small></label>
+    </div>
+    <fieldset><legend>Skills it has read</legend><div id="skill-boxes" class="boxes"></div></fieldset>
+    <label>How it likes to play <textarea name="personality" rows="3" placeholder="Direct and aggressive. Leads with tanks and copters."></textarea></label>
+    <p class="error" id="editor-error" role="alert"></p>
+    <div class="actions">
+      <button type="button" class="danger" id="remove-agent" hidden>Remove agent</button>
+      <span class="spacer"></span>
+      <button type="button" class="ghost" id="cancel-editor">Cancel</button>
+      <button type="submit" class="primary">Save agent</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="gate">
+  <form method="dialog" id="gate-form">
+    <h2>Command Post</h2>
+    <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
+    <p class="error" id="gate-error" role="alert"></p>
+    <div class="actions"><span class="spacer"></span><button type="submit" class="primary">Sign in</button></div>
+  </form>
+</dialog>
+
+<script src="app.js"></script>
+</body>
+</html>

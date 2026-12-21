@@ -1,0 +1,17 @@
+# docker compose up -d      then open http://<server>:4780 and sign in with APP_PASSWORD.
+services:
+  command-post:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "4780:4780"
+    environment:
+      # Required: the app refuses to listen beyond the local machine without it.
+      APP_PASSWORD: ${APP_PASSWORD:?Set APP_PASSWORD before starting}
+    volumes:
+      - ./.env:/app/.env                  # model keys and AWBW accounts; never committed
+      - ./agents:/app/agents              # your agents
+      - ./skills:/app/skills              # what they have read
+      - agent-state:/app/.agent-state     # notes, logs, team messages
+volumes:
+  agent-state:
