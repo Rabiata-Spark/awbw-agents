@@ -1,0 +1,58 @@
+# How the AWBW game page works
+
+AWBW has no public API and its code is closed. Everything here was learned by inspecting the game
+page (`game.php?games_id=…`) in December 2026 and confirmed by playing a full casual game with it.
+It is unofficial and can break whenever the site changes.
+
+## Reading a position
+
+The game page keeps its state in top-level variables that any script on the page can read:
+
+| Variable | Contents |
+| --- | --- |
+| `maxX`, `maxY` | Map width and height. |
+| `terrainInfo[x][y]` | Terrain of each tile (`terrain_name`, `terrain_defense`). Tiles holding a building are absent. |
+| `buildingsInfo[x][y]` | Buildings: `terrain_name`, `buildings_players_id`, `buildings_capture` (20 = untouched), `buildings_id`. |
+| `unitsInfo[unitId]` | Units: `units_name`, `units_players_id`, `units_x`, `units_y`, `units_hit_points` (1–10), `units_fuel`, `units_moved`, `units_carried`. |
+| `playersInfo[playerId]` | Per player: `players_order`, `players_funds`, `co_name`, `players_eliminated`. |
+| `playerKeys` | Player ids in the game. |
+| `currentTurn` | Player id whose turn it is. |
+| `viewerPId` | The signed-in player's id in this game; 0 for a spectator. |
+| `gameDay`, `gameFog`, `gameEndDate` | Day number, `"Y"`/`"N"`, and a date once the game is over. |
+| `genericUnits[name]` | Unit definitions; `units_id` here is the type id used in Build messages. |
+| `banUnits` | Unit names banned in this game. |
+
+`src/awbw/snapshot.ts` holds two expressions to evaluate on the page: `DUMP_SNAPSHOT_JS` returns
+the whole position, and `DUMP_DYN_JS` only the parts that change.
+
+## Sending actions
+
+The page talks to the server over a WebSocket held in the variable `webSocket`
+(`wss://awbw.amarriner.com/node/game/<gameId>`). Each action is one JSON message. A **path** is
+the list of tile indexes walked, start and end included, where a tile's index is
+`y * maxX + x`.
+
+| Action | Message |
+| --- | --- |
+| Move | `{"action":"Move","playerID":P,"unitID":U,"path":[…]}` |
+| Capture | `{"action":"Capt","playerID":P,"unitID":U,"path":[…]}` |
+| Attack | `{"action":"Fire","attacker":{"playerID":P,"unitID":U,"path":[…]},"defender":{"playerID":Q,"unitID":V}}` |
+| Build | `{"action":"Build","playerID":P,"unitID":<unit type id>,"buildingID":B}` |
+| End turn | `{"action":"End","playerID":P}` |
+
+Other actions exist in the page's code and are not used yet: `Load`, `Unload`, `Join`, `Supply`,
+`Hide`, `Unhide`, `Repair`, `Launch`, `Explode`, `Delete`, `Power`, `Resign`, `SetDraw`.
+
+## What the live game taught us
+
+- **A unit that acts without moving sends an empty path.** `Capt` and `Fire` with `"path":[]`
+  are accepted.
+- **`Move` with an empty path is silently ignored.** No error comes back and the unit is not
+  marked as moved. A unit that stays put needs no message at all.
+- **The page pauses in a background tab.** The server accepts actions, but the page applies the
+  responses inside `requestAnimationFrame`, which does not run while the tab is hidden. Reload
+  the page to see the true position, or keep the tab visible.
+- **Rejected actions are quiet.** When the server refuses an action nothing visible changes, so
+  always confirm progress by re-reading the position.
+- **Signing in from a program is untested.** All of the above was done from a browser tab that a
+  person had signed in to.

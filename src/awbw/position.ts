@@ -1,0 +1,172 @@
+// Translation between an AWBW game page and the engine.
+//
+//   readPosition: the page's own game variables  ->  an engine GameState
+//   toWire:       an engine Action               ->  the JSON message the page sends for it
+//
+// AWBW has no public API. These shapes were learned by inspecting the game page and confirmed in a
+// live casual game; see docs/awbw-protocol.md. They can change whenever the site changes.
+import { CAPTURE_MAX, T, UNITS, finishMap, makeState, pathTo, xy } from '../engine';
+import type { Action, GameState, UnitPlacement } from '../engine';
+
+/** AWBW's name for each engine unit type, in UNITS order. */
+export const AWBW_UNIT_NAMES: readonly string[] = [
+  'Infantry', 'Mech', 'Recon', 'Tank', 'Md.Tank', 'Neotank', 'Artillery', 'Rocket',
+  'Anti-Air', 'Missile', 'B-Copter', 'Fighter', 'Bomber', 'APC', 'T-Copter', 'Stealth', 'Mega Tank',
+];
+
+export interface PageUnit {
+  units_id: number;
+  units_players_id: number | string;
+  units_name: string;
+  units_x: number;
+  units_y: number;
+  units_hit_points: number;
+  units_fuel: number;
+  units_moved: number | string;
+  units_carried?: string;
+}
+
+export interface PageBuilding {
+  terrain_name: string;
+  buildings_players_id?: number | string | null;
+  buildings_capture: number;
+  buildings_id: number;
+}
+
+export interface PagePlayer {
+  players_order: number;
+  players_funds: number | string;
+  users_username?: string;
+}
+
+/** The game variables an AWBW game page keeps in its global scope. */
+export interface PageData {
+  maxX: number;
+  maxY: number;
+  playerKeys: (number | string)[];
+  playersInfo: Record<string, PagePlayer>;
+  unitsInfo: Record<string, PageUnit | null>;
+  /** Indexed [x][y]. */
+  buildingsInfo: Record<string, Record<string, PageBuilding>>;
+  /** Indexed [x][y]; tiles that hold a building are absent. */
+  terrainInfo: Record<string, Record<string, { terrain_name: string }>>;
+  currentTurn: number | string;
+  gameDay: number | string;
+  gameFog: string;
+  /** Unit name -> its definition, including the type id used when building. */
+  genericUnits: Record<string, { units_id: number }>;
+  banUnits: string[] | Record<string, unknown> | null;
+}
+
+/** AWBW ids for the things on the board, keyed by tile index. */
+export interface PageIds {
+  /** Player ids in turn order: pids[0] is engine player 0. */
+  pids: (number | string)[];
+  unit: Record<number, number>;
+  building: Record<number, number>;
+}
+
+export type Position = { state: GameState; ids: PageIds; problems?: undefined } | { problems: string[] };
+
+function terrainType(name: string): number | null {
+  const rules: [RegExp, number][] = [
+    [/HQ$/, T.HQ], [/Base$/, T.BASE], [/Airport$/, T.AIRPORT], [/Port$/, T.PORT], [/City$/, T.CITY],
+    [/Com Tower$/, T.TOWER], [/Lab$/, T.LAB], [/Silo/, T.SILO], [/Pipe/, T.PIPE], [/Rubble|Plain/, T.PLAIN],
+    [/Mountain/, T.MOUNTAIN], [/Wood/, T.WOOD], [/River/, T.RIVER], [/Road|Bridge/, T.ROAD], [/Sea/, T.SEA],
+    [/Shoal/, T.SHOAL], [/Reef/, T.REEF],
+  ];
+  for (const [re, t] of rules) if (re.test(name)) return t;
+  return null;
+}
+
+/** Mirrors a game page into an engine state, or lists why this game cannot be played. */
+export function readPosition(page: PageData): Position {
+  const problems: string[] = [];
+  if (page.playerKeys.length !== 2) problems.push('Only 2-player games are supported (this one has ' + page.playerKeys.length + ').');
+  if (page.gameFog === 'Y') problems.push('Fog of war is not supported.');
+  if (problems.length) return { problems };
+
+  const pids = page.playerKeys.slice().sort((a, b) => page.playersInfo[a].players_order - page.playersInfo[b].players_order);
+  const side = (pid: number | string) => pids.findIndex(p => String(p) === String(pid));
+  const w = page.maxX, h = page.maxY;
+  const terrain: number[] = [], owner: number[] = [], captures: Record<number, number> = {};
+  const ids: PageIds = { pids, unit: {}, building: {} };
+
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const b = page.buildingsInfo[x]?.[y], t = page.terrainInfo[x]?.[y];
+      const cell = b ?? t, i = y * w + x;
+      const type = cell ? terrainType(cell.terrain_name) : null;
+      if (type === null) problems.push('Unsupported terrain "' + (cell ? cell.terrain_name : 'empty') + '" at ' + x + ',' + y + '.');
+      terrain.push(type ?? T.PIPE);
+      owner.push(b && b.buildings_players_id ? side(b.buildings_players_id) : -1);
+      if (b) {
+        ids.building[i] = b.buildings_id;
+        if (b.buildings_capture < CAPTURE_MAX) captures[i] = b.buildings_capture;
+      }
+    }
+  }
+
+  const units: UnitPlacement[] = [], unsupported = new Set<string>();
+  for (const u of Object.values(page.unitsInfo)) {
+    if (!u || u.units_carried === 'Y') continue;
+    const type = AWBW_UNIT_NAMES.indexOf(u.units_name);
+    if (type < 0) { unsupported.add(u.units_name); continue; }
+    const at = u.units_y * w + u.units_x;
+    ids.unit[at] = u.units_id;
+    units.push({
+      at, type, owner: side(u.units_players_id), fuel: u.units_fuel, moved: Number(u.units_moved) === 1,
+      hp: Math.max(1, Math.min(100, Math.round(u.units_hit_points * 10))),
+    });
+  }
+  if (unsupported.size) problems.push('Units the bot cannot handle are on the board: ' + [...unsupported].join(', ') + '. Ban them in the game settings.');
+  if (problems.length) return { problems };
+
+  const banned = new Set<number>();
+  AWBW_UNIT_NAMES.forEach((name, t) => {
+    const ban = page.banUnits;
+    const isBanned = Array.isArray(ban) ? ban.includes(name) : !!(ban && ban[name]);
+    if (isBanned || !page.genericUnits[name] || UNITS[t].noBuild) banned.add(t);
+  });
+  const map = finishMap(w, h, terrain, owner, 'AWBW game');
+  const state = makeState(map, {
+    units, captures, banned, day: Number(page.gameDay), turn: side(page.currentTurn),
+    funds: pids.map(p => Number(page.playersInfo[p].players_funds) || 0),
+  });
+  return { state, ids };
+}
+
+/** A message in the format the AWBW game page sends over its game socket. */
+export type WireMessage = Record<string, unknown> & { action: string };
+
+/**
+ * The message for an action. Returns null for a unit that simply stays where it is: AWBW needs
+ * no message for that, and silently ignores a Move with an empty path.
+ */
+export function toWire(state: GameState, ids: PageIds, a: Action, genericUnits: PageData['genericUnits']): WireMessage | null {
+  const me = ids.pids[state.turn], foe = ids.pids[1 - state.turn];
+  if (a.type === 'end') return { action: 'End', playerID: me };
+  if (a.type === 'build') {
+    return { action: 'Build', playerID: me, unitID: genericUnits[AWBW_UNIT_NAMES[a.unit]].units_id, buildingID: ids.building[a.at] };
+  }
+  const staying = a.to === a.from;
+  if (staying && a.act === 'wait') return null;
+  // A path is the list of tile indexes (y * width + x) walked, start and end included.
+  const path = staying ? [] : pathTo(state, a.from, a.to) ?? [];
+  const unitID = ids.unit[a.from];
+  if (a.act === 'attack') {
+    return { action: 'Fire', attacker: { playerID: me, unitID, path }, defender: { playerID: foe, unitID: ids.unit[a.target!] } };
+  }
+  return { action: a.act === 'capture' ? 'Capt' : 'Move', playerID: me, unitID, path };
+}
+
+/** One readable line for an action, for logs. */
+export function describeAction(state: GameState, a: Action): string {
+  const at = (i: number) => xy(state, i);
+  if (a.type === 'end') return 'End turn';
+  if (a.type === 'build') return 'Build ' + UNITS[a.unit].name + ' at ' + at(a.at);
+  const name = UNITS[state.units[a.from]!.type].name;
+  const move = a.to === a.from ? ' at ' + at(a.from) : ' ' + at(a.from) + ' -> ' + at(a.to);
+  if (a.act === 'attack') return name + move + ' attacks ' + UNITS[state.units[a.target!]!.type].name + ' at ' + at(a.target!);
+  return name + move + (a.act === 'capture' ? ' captures' : a.to === a.from ? ' stays' : '');
+}

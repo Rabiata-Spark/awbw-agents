@@ -1,0 +1,26 @@
+{
+  "name": "awbw-agents",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Agent harness for Advance Wars By Web (AWBW): LLM-driven bot accounts guided by CO skills. Unofficial.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test test/*.test.ts",
+    "build": "node scripts/build.mjs",
+    "plan": "tsx src/cli/plan.ts",
+    "arena": "tsx src/cli/arena.ts",
+    "check-secrets": "node scripts/check-secrets.mjs --all",
+    "prepare": "node scripts/setup-hooks.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2"
+  }
+}
