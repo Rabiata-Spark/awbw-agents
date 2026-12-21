@@ -1,0 +1,9 @@
+{
+  "name": "Andy",
+  "co": "Andy",
+  "provider": "anthropic",
+  "model": "claude-opus-5-5",
+  "effort": "medium",
+  "personality": "Steady and patient. Builds a balanced army, keeps units alive to repair them, and strikes when Hyper Repair turns a fight.",
+  "limits": { "maxStepsPerTurn": 30, "maxTokensPerGame": 3000000 }
+}
