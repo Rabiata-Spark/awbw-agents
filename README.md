@@ -4,10 +4,11 @@ An agent harness for [Advance Wars By Web](https://awbw.amarriner.com) (AWBW). E
 bot account with a chosen CO and a chosen model (Claude, OpenAI or Gemini). The model decides the
 moves, guided by skills that teach general play, individual COs and team play.
 
-**Status: Phase 0 of 7.** The foundation works: a rules engine, a model-free heuristic bot, and
-the code that reads an AWBW game page and sends moves in the site's own format. That path has
-been played end to end in a live casual game. Model-driven agents, account management and the
-skills are not built yet. See the [roadmap](docs/roadmap.md).
+**Status: Phase 1 of 7, in progress.** The foundation works: a rules engine built on data read
+from AWBW and [checked against real games](docs/rules-verification.md), a model-free heuristic
+bot, and the code that reads an AWBW game page and sends moves in the site's own format. That
+path has been played end to end in a live casual game. CO effects, model-driven agents, account
+management and the skills are not built yet. See the [roadmap](docs/roadmap.md).
 
 This project is unofficial. It is not affiliated with or endorsed by AWBW, Nintendo or
 Intelligent Systems.
@@ -27,14 +28,14 @@ first. In short:
 
 | Path | What it is |
 | --- | --- |
-| `src/engine` | Rules engine: movement, damage, capture, income, repairs, fuel, win conditions. |
+| `src/engine` | Rules engine: movement, damage, ammo, capture, income, repairs, fuel, win conditions, for all 25 units. |
 | `src/bot` | The heuristic bot. It will be the agents' fallback and the baseline they must beat. |
-| `src/awbw` | Translation between an AWBW game page and the engine, in both directions. |
+| `src/awbw` | Translation between an AWBW game page and the engine, in both directions, and the replay checker. |
 | `src/userscript` | A userscript that plays the heuristic bot's turn on an AWBW game page. |
 | `src/sparring` | An offline practice board to play the heuristic bot in a browser. |
-| `src/cli` | Command-line tools: plan moves for a dumped position, and a bot-vs-bot arena. |
+| `src/cli` | Command-line tools: plan moves for a dumped position, check a replay, and a bot-vs-bot arena. |
 | `skills` | Where the CO, Andy, Olaf, Max and Teammates skills will live. |
-| `docs` | Roadmap, notes on how the AWBW game page works, and rules for running bots. |
+| `docs` | Roadmap, how the AWBW game page works, how the rules are verified, and rules for running bots. |
 
 ## Getting started
 
@@ -45,6 +46,7 @@ npm install
 npm test          # engine, bot and AWBW translation tests
 npm run build     # writes dist/play.html and dist/awbw-connector.user.js
 npm run arena     # heuristic bot against itself
+npm run check-replay -- replay.json   # compare the engine with a recorded AWBW game
 ```
 
 - **Practice offline:** open `dist/play.html` in a browser.
@@ -54,13 +56,13 @@ npm run arena     # heuristic bot against itself
 
 ## Known limits
 
-- The damage chart, unit stats and terrain costs were written from memory and are not yet checked
-  against AWBW. The site computes the real results, so this affects the bot's judgement, not
-  correctness of play. Phase 1 replaces them with verified data.
-- No CO effects or powers, no fog, no weather, no ammo, no transports or joining.
-- Two-player games only. Naval units, Piperunner and Black Bomb are not understood; the bot stops
-  and says so when one is on the board.
-- The heuristic bot is weak. It has no plan beyond one turn and does not coordinate units.
+- No CO effects or powers, no fog and no weather. On AWBW the site computes the real results, so
+  this affects the bot's judgement, not the legality of its moves.
+- Loading and unloading, joining, supplying, hiding and the Black Bomb's explosion are not
+  implemented. Transports and Black Bombs can be fought but not built.
+- Two-player games only.
+- The heuristic bot is weak. It has no plan beyond one turn, does not coordinate units and never
+  builds ships.
 
 ## License
 

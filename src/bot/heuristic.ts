@@ -8,7 +8,7 @@
 // tile) and plays the one that gains most over standing still. When no unit is left, it builds.
 import {
   CAPTURE_MAX, DMG, T, TERRAIN, TREADS, UNITS,
-  buildOptions, calcDamage, canCapture, dispHp, dist, distMap, income, isIndirect, reach, targetsFrom,
+  baseDamage, buildOptions, calcDamage, canCapture, dispHp, dist, distMap, income, isIndirect, reach, targetsFrom,
 } from '../engine';
 import type { Action, GameState, Unit, UnitAction } from '../engine';
 
@@ -113,13 +113,13 @@ function goalMap(ctx: Ctx, idx: number): number[] {
     return p !== undefined ? ctx.dm('p' + p + '_', U.mt, [p]) : ctx.dm('ehq', U.mt, [enemyHq]);
   }
   if (dispHp(u) <= 3) {
-    const want = U.air ? 'air' : 'ground', homes: number[] = [];
+    const want = U.domain, homes: number[] = [];
     for (let i = 0; i < ctx.n; i++) {
       if (s.owner[i] === me && TERRAIN[s.terrain[i]].repair === want && (!s.units[i] || i === idx)) homes.push(i);
     }
     if (homes.length) return ctx.dm('home' + want, U.mt, homes);
   }
-  const prey = ctx.enemies.filter(i => DMG[u.type][s.units[i]!.type] > 0);
+  const prey = ctx.enemies.filter(i => baseDamage(u.type, s.units[i]!.type, u.ammo) > 0);
   if (prey.length) return ctx.dm('prey' + u.type + '_', U.mt, prey);
   const onlyAir = DMG[u.type][0] === 0;
   return onlyAir ? ctx.dm('mhq', U.mt, [myHq]) : ctx.dm('ehq', U.mt, [enemyHq]);
@@ -133,7 +133,7 @@ function threat(ctx: Ctx, u: Unit, t: number): number {
     if (!ctx.cover[k][t]) continue;
     const e = s.units[ctx.enemies[k]];
     if (!e) continue;
-    dmg += calcDamage(s, e.type, dispHp(e), u.type, dispHp(u), t, LUCK);
+    dmg += calcDamage(s, e.type, dispHp(e), u.type, dispHp(u), t, LUCK, e.ammo);
   }
   return Math.min(dmg, u.hp) / 100 * UNITS[u.type].cost;
 }
@@ -152,7 +152,7 @@ function bestForUnit(ctx: Ctx, idx: number): { action: UnitAction; gain: number 
     if (indirect) d = Math.max(0, d - 2);
     const risk = cfg.threat ? threat(ctx, u, t) : 0;
     let pos = -d * 120 + (U.air ? 0 : terr.stars * 25) - risk * cfg.threat * (indirect ? 1.6 : 1);
-    if (indirect) pos += 150 * targetsFrom(s, u.type, me, t).length;
+    if (indirect) pos += 150 * targetsFrom(s, u.type, me, t, u.ammo).length;
     // Do not park on our own factories.
     if (terr.build && s.owner[t] === me) pos -= 600;
 
@@ -173,14 +173,14 @@ function bestForUnit(ctx: Ctx, idx: number): { action: UnitAction; gain: number 
     }
 
     if (!indirect || t === idx) {
-      for (const target of targetsFrom(s, u.type, me, t)) {
+      for (const target of targetsFrom(s, u.type, me, t, u.ammo)) {
         const e = s.units[target]!, EU = UNITS[e.type];
-        const dealt = Math.min(e.hp, calcDamage(s, u.type, hp, e.type, dispHp(e), target, LUCK));
+        const dealt = Math.min(e.hp, calcDamage(s, u.type, hp, e.type, dispHp(e), target, LUCK, u.ammo));
         const kill = dealt >= e.hp;
         const val = dealt / 100 * EU.cost;
         let loss = 0;
-        if (!kill && !indirect && !isIndirect(e.type) && DMG[e.type][u.type]) {
-          const back = calcDamage(s, e.type, Math.ceil((e.hp - dealt) / 10), u.type, hp, t, LUCK);
+        if (!kill && !indirect && !isIndirect(e.type) && baseDamage(e.type, u.type, e.ammo)) {
+          const back = calcDamage(s, e.type, Math.ceil((e.hp - dealt) / 10), u.type, hp, t, LUCK, e.ammo);
           loss = Math.min(back, u.hp) / 100 * U.cost;
         }
         let bonus = 100 + val - 0.9 * loss + (kill ? 400 + 0.2 * EU.cost : 0);
@@ -203,7 +203,8 @@ function chooseBuild(ctx: Ctx): Action | null {
   const toFront = ctx.dm('ehq', TREADS, [s.map.hq[en]]);
   for (let i = 0; i < ctx.n; i++) {
     if (!buildOptions(s, i).length) continue;
-    (s.terrain[i] === T.AIRPORT ? airports : bases).push(i);
+    if (s.terrain[i] === T.AIRPORT) airports.push(i);
+    else if (s.terrain[i] === T.BASE) bases.push(i);
   }
   bases.sort((a, b) => toFront[a] - toFront[b]);
   if (!bases.length && !airports.length) return null;
@@ -227,7 +228,8 @@ function chooseBuild(ctx: Ctx): Action | null {
   const budget = Math.max(funds, inc * 2);
   let want: { score: number; unit: number; at: number; cost: number } | null = null;
   UNITS.forEach((U, t) => {
-    if (t === 0 || U.noBuild || U.cost > budget || banned(t)) return;
+    // Ships are left to the model-driven agents: this bot does not know how to use them.
+    if (t === 0 || U.noBuild || U.sea || U.cost > budget || banned(t)) return;
     const site = U.air ? airports[0] : bases[0];
     if (site === undefined) return;
     let score: number;

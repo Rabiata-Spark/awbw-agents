@@ -17,6 +17,7 @@ declare const playerKeys: PageData['playerKeys'], playersInfo: PageData['players
 declare const unitsInfo: PageData['unitsInfo'], buildingsInfo: PageData['buildingsInfo'], terrainInfo: PageData['terrainInfo'];
 declare const currentTurn: number | string, gameDay: number | string, gameFog: string;
 declare const genericUnits: PageData['genericUnits'], banUnits: PageData['banUnits'];
+declare const labUnits: PageData['labUnits'];
 declare const viewerPId: number | string | undefined;
 declare const webSocket: WebSocket;
 
@@ -24,7 +25,8 @@ const STEP_TIMEOUT = 10000, STEP_PAUSE = 700;
 
 function pageData(): PageData | null {
   if (typeof unitsInfo === 'undefined' || typeof playersInfo === 'undefined') return null;
-  return { maxX, maxY, playerKeys, playersInfo, unitsInfo, buildingsInfo, terrainInfo, currentTurn, gameDay, gameFog, genericUnits, banUnits };
+  return { maxX, maxY, playerKeys, playersInfo, unitsInfo, buildingsInfo, terrainInfo, currentTurn, gameDay, gameFog, genericUnits, banUnits,
+    labUnits: typeof labUnits === 'undefined' ? null : labUnits };
 }
 
 function position() {

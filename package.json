@@ -14,6 +14,7 @@
     "build": "node scripts/build.mjs",
     "plan": "tsx src/cli/plan.ts",
     "arena": "tsx src/cli/arena.ts",
+    "check-replay": "tsx src/cli/check-replay.ts",
     "check-secrets": "node scripts/check-secrets.mjs --all",
     "prepare": "node scripts/setup-hooks.mjs"
   },

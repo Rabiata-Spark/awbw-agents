@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   DMG, MAPS, T, TREADS, UNIT, UNITS,
-  applyAction, buildOptions, calcDamage, distMap, income, newGame, parseAwbwMap, pathTo, reach,
+  applyAction, baseDamage, buildOptions, calcDamage, distMap, finishMap, income, makeState, newGame, parseAwbwMap, pathCost, pathTo, reach,
+  usesPrimary,
 } from '../src/engine';
 
 test('built-in maps are symmetric and both HQs are connected by land', () => {
@@ -68,4 +69,57 @@ test('AWBW map text import', () => {
   assert.equal(m.w, 4);
   assert.deepEqual(m.owner, [0, 0, -1, -1, -1, -1, 1, 1]);
   assert.throws(() => parseAwbwMap('42,1\n1,1'));
+});
+
+test('unit data comes from AWBW: both weapons and ammo', () => {
+  const { Mech, Tank, Infantry, Artillery } = UNIT;
+  assert.equal(UNITS.length, 25);
+  assert.equal(UNITS[UNIT['Md.Tank']].cost, 16000);
+  assert.equal(baseDamage(Mech, Tank, 3), 55, 'bazooka');
+  assert.equal(baseDamage(Mech, Tank, 0), 6, 'machine gun once the bazooka is empty');
+  assert.equal(baseDamage(Mech, Infantry, 3), 65, 'the machine gun is used on infantry even with ammo');
+  assert.equal(usesPrimary(Mech, Infantry, 3), false);
+  assert.equal(baseDamage(Artillery, Tank, 0), 0, 'no secondary weapon');
+});
+
+test('attacking with the primary weapon spends ammo, and an empty unit cannot fire it', () => {
+  const map = finishMap(3, 1, [T.ROAD, T.ROAD, T.ROAD], [-1, -1, -1]);
+  const unit = (at: number, type: number, owner: number, ammo?: number) => ({ at, type, owner, hp: 100, fuel: 50, ammo, moved: false });
+  const s = makeState(map, { funds: [0, 0], turn: 0, day: 3, units: [unit(0, UNIT['Artillery'], 0, 1), unit(2, UNIT['Tank'], 1)] });
+  assert.ok(applyAction(s, { type: 'unit', from: 0, to: 0, act: 'attack', target: 2 }, () => 0).ok);
+  assert.equal(s.units[0]!.ammo, 0);
+  assert.equal(s.units[2]!.hp, 30, 'artillery does 70% to a tank on a road');
+  s.units[0]!.moved = false;
+  assert.ok(!applyAction(s, { type: 'unit', from: 0, to: 0, act: 'attack', target: 2 }).ok, 'out of ammo');
+});
+
+test('ships are built at ports and stay on the water', () => {
+  // port, sea, sea, shoal, plain
+  const map = finishMap(5, 1, [T.PORT, T.SEA, T.SEA, T.SHOAL, T.PLAIN], [0, -1, -1, -1, -1]);
+  const s = makeState(map, { funds: [50000, 0], turn: 0, day: 3, units: [] });
+  const options = buildOptions(s, 0);
+  assert.ok(options.includes(UNIT['Battleship']) && !options.includes(UNIT['Tank']));
+  assert.ok(!options.includes(UNIT['Lander']), 'transports are not offered until loading is implemented');
+  assert.ok(applyAction(s, { type: 'build', at: 0, unit: UNIT['Cruiser'] }).ok);
+  s.units[0]!.moved = false;
+  const r = reach(s, 0);
+  assert.deepEqual([...r], [0, 1, 2, -1, -1], 'a cruiser cannot enter a shoal or land');
+});
+
+test('a move can follow an exact path, which costs more fuel than the shortest one', () => {
+  const map = finishMap(3, 2, [T.ROAD, T.ROAD, T.ROAD, T.ROAD, T.ROAD, T.ROAD], [-1, -1, -1, -1, -1, -1]);
+  const tank = { at: 0, type: UNIT['Tank'], owner: 0, hp: 100, fuel: 50, moved: false };
+  const far = { at: 5, type: UNIT['Infantry'], owner: 1, hp: 100, fuel: 50, moved: false };
+  const s = makeState(map, { funds: [0, 0], turn: 0, day: 3, units: [tank, far] });
+  assert.equal(pathCost(s, [0, 3, 4, 1]), 3);
+  assert.equal(pathCost(s, [0, 4]), null, 'steps must be adjacent');
+  assert.equal(pathCost(s, [0, 3, 4, 5]), null, 'cannot walk through an enemy');
+  assert.ok(applyAction(s, { type: 'unit', from: 0, to: 1, act: 'wait', path: [0, 3, 4, 1] }).ok);
+  assert.equal(s.units[1]!.fuel, 47);
+});
+
+test('a player who has not built yet is not routed for having no units', () => {
+  const s = makeState(MAPS[0], { funds: [3000, 0], turn: 0, day: 1, units: [] });
+  applyAction(s, { type: 'end' });
+  assert.equal(s.winner, null);
 });
