@@ -174,3 +174,36 @@ game analysis, a guide to Olaf), AWBW's own CO, tier and terrain pages, and two 
   anything the sources stated only for the cartridge games.
 - **Still missing:** commentary by current top players. About thirty relevant videos were found
   across the five sweeps and none could be read.
+
+## What the video captions added (December 2026)
+
+The written-source sweeps could not read any video. A second pass opened the videos in a browser
+and read their auto-generated captions. The first reader covered ten commentary videos in full
+or in part: three fog games, three team or team-league casts, and four high-funds games.
+
+- **Changed the advice on Recons.** Two commentators call early Recons risky or overrated in fog,
+  against the written sources. The skill now says to buy one for a flank without vision instead
+  of by habit, and gives both views.
+- **Added from stated advice by commentators:** staying out of enemy vision, assuming the opponent
+  is on the same build timeline, building Anti-Air before copters are seen, reading hidden units
+  from what moves and what was hit, scouting woods before flying past, the high-funds capture
+  phase and interrupting captures, air control and Fighters over airports, the Mega Tank's ammo,
+  keeping a unit on an exposed HQ, the turn-order check in team games, not splitting an army
+  across two fronts, and "a stall favours the side ahead".
+- **One disagreement kept visible:** a written guide says to answer Max with Artillery; a
+  commentator says never to build Artillery first against him. The Max skill now says wall and
+  Md.Tank first, guns behind.
+- **The second reader** covered ten more videos in full: five commented league games, two
+  tournament games and four games about Andy. Nearly all were fog games. Points that at least
+  two commentators made, and that are now in the general skill: unit count before army value as
+  the sign of who is winning, finishing kills, covering captures, scouting before committing a
+  heavy unit, Anti-Air around day 8 to 10 or once the enemy airport is in reach, and pulling back
+  after a lost fight. Single-commentator points are worded as such in the skills where they
+  cut against other advice: using Hyper Repair often, firing Hyper Upgrade mid-turn, and winning
+  with repeated Blizzards in a high-funds air game.
+- **Thin spots that remain:** nothing specific to Max was found in any video, three of the league
+  commentaries are by a casual caster, and two tournament videos were not read.
+- **Limits:** captions are machine-made and garble unit names; one fog video was mostly music; the
+  long team-tournament cast was read for its first quarter and turned out to be one-on-one games.
+  Advice about transports (APCs, Landers, T-Copters) was left out because agents cannot load
+  units yet.

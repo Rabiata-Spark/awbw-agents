@@ -129,6 +129,9 @@ the enemy placed just outside 6.
   only attacks are into a wall, and yours are into his tanks.
 - **Stay out of his extended reach when the meter is charged.** Count 7 for his tanks under Max
   Force and 8 under Max Blast, and keep your indirects and Anti-Air further back than usual.
+- **Have the wall up before the guns.** A lone early Artillery is run over by his tanks. One
+  strong player's rule against Max is never to build Artillery first: get a Md.Tank, which his
+  tanks barely dent, and add the guns behind it.
 - **Build Mechs.** They cost 3000 and hit a tank as hard as a tank does. A Mech on a city or a
   mountain costs him more to remove than it cost you. An Infantry screen backed by Mechs,
   Artillery and Rockets, with a Md.Tank to plug gaps, is the standard answer.

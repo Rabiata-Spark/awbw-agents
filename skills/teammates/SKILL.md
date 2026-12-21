@@ -95,6 +95,10 @@ survive two.
 - **If an enemy moves between you,** assume they will respond to whatever the first of you did.
   The first player should then do the safe, forcing work and the second should react to the reply.
 
+**Check who really moves first.** With a turn order of you, enemy, enemy, team mate, the two
+enemies get back-to-back turns every round and you do not. With enemy, you, team mate, enemy, you
+do. Work it out on day 1 and build your walls for it.
+
 Mind the reverse as well. If the two enemies move back to back, your wall must be thick enough for
 both of their turns. One row of infantry is not enough.
 
@@ -105,6 +109,17 @@ both of their turns. One row of infantry is not enough.
   one enemy is strong enough to beat both of you, both of you fight that one now.
 - **Hold with the other army.** While one of you pushes, the other only has to not lose. Trade
   space for time, stay on good terrain, keep the wall.
+- **If both of them come at you, do not split your army in half.** A team in a recorded 2v2 lost
+  exactly this way: one player divided evenly across two fronts while both enemies focused on
+  him. Hold one side with a wall on good terrain, Artillery and a few tanks, and put your weight
+  on the other. Your team mate's job is then to hit one of your attackers from behind.
+- **Watch where each enemy is spending.** What you see on your team mate's front is money not
+  spent on yours. If an enemy has sent their tanks across the map, their side facing you is
+  thin: punish it.
+- **The plans that win 2v2 games** are pressing one opponent until they fold, and threatening an
+  HQ. With a cap of 50 units, income beyond what you can turn into units matters little.
+- **A stall favours the side that is ahead.** If your team leads on income, make the board
+  static: wall, repair, and let the lead grow. If you are behind, you must force a fight.
 - **After the collapse,** do not trade evenly with the remaining enemy. You have twice the
   production. Surround, wall off their bases, and let numbers win.
 
@@ -123,6 +138,9 @@ that was collapsing when you sent them is gone when they get there.
   survive keeps an enemy army busy while your teammate wins elsewhere.
 
 ## Stay out of each other's way
+
+- **Race for contested properties, not for your team mate's.** A team mate will not take the
+  properties around your bases, so send your first Infantry to the ones the enemy can reach.
 
 - Never end a turn on a teammate's base, airport or port, or on the road tile their army needs.
 - Do not chase a kill your teammate has set up for their own next turn.

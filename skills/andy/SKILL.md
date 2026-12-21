@@ -59,9 +59,19 @@ games studied, the one Andy player who spent the meter on Hyper Repair twice los
 reached Hyper Upgrade with an army in place made 17 attacks and 7 kills that turn, against a usual
 7 attacks, and won the game the next day.
 
-Use Hyper Repair only when 2 HP decides something now: right after an enemy mass-damage power, or
-when it lifts several key units out of one-hit-kill range for the enemy's coming turn and the game
-would otherwise be lost before Hyper Upgrade arrives.
+Use Hyper Repair when 2 HP decides something now:
+
+- **Right after an enemy power that damages everything.** Against Drake, Olaf or Hawke, hold
+  Hyper Repair and be the second to fire: it undoes their 2 HP in one move. Firing your big power
+  first lets them answer it for free.
+- When it lifts several key units out of one-hit-kill range for the enemy's coming turn.
+- When it finishes a capture: a wounded Infantry healed 2 HP takes that many more points off the
+  property this turn.
+
+Some strong players go further and use the small heal often, because each use keeps later powers
+cheaper than one big one does. That works when there is real damage to heal every few turns. A
+Hyper Repair fired on a turn with little to heal is the classic waste: hold it until the front
+units are actually hurt.
 
 **Fire Hyper Upgrade at the start of a turn that wins a front.** The ideal moment:
 
@@ -72,6 +82,11 @@ would otherwise be lost before Hyper Upgrade arrives.
 Healing 5 HP also restores attack power, because damage scales with health. A tank going from 4 HP
 to 9 HP more than doubles what it deals. With 120% attack on top, units the enemy thought they had
 neutralised become the strongest things on the board.
+
+**The mid-turn option.** Strong Andy players often fire it in the middle of the turn: first the
+attacks whose counterattacks will hurt, then the power, so the heal covers that damage too, then
+the rest of the army attacks healed and boosted. The principle behind every timing is the same:
+fire when the most units are wounded and can still act this turn.
 
 **The end-of-turn option.** Because the heal is instant and the defence bonus lasts through the
 enemy's turn, you can also make your attacks first, take the counterattacks, and fire Hyper
@@ -101,6 +116,8 @@ the wall, copters with Anti-Air cover, a Md.Tank when you can afford one without
 - **Watch his meter.** As Hyper Upgrade approaches, do not leave his army full of wounded units in
   contact with yours. Finish them or disengage.
 - **Do not feed the meter.** Chip damage that kills nothing charges him and gives the heal value.
+- **Before his big power, even a 1 HP unit must die.** A 1 HP Artillery left alive is back on
+  8 HP after the power and a turn on a city.
 - **Finish the 2 HP tank before wounding a healthy one.** The cripple is the unit his power turns
   back into a threat.
 - **Count 7 for his tanks** on the turn Hyper Upgrade is ready: his units move one further.

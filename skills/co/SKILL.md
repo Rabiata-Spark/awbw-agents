@@ -147,6 +147,29 @@ You must be able to estimate a fight before you take it.
 
 These rules of thumb come from strong players' written analysis. Count before you attack.
 
+- **Unit count is the first sign of who is winning.** Commentators on league games check it
+  before anything else: army value recovers quickly, unit count does not, and the side with
+  fewer units gets hit two or three times for every hit it lands. Income is the second sign.
+  Never let yourself fall behind on units to afford something expensive.
+- **Finish what you hit.** Take the kill when it is there, above all on Recons, which keep
+  scouting at 1 HP, and on anything facing a CO who heals.
+- **Fights come in chains.** Start one only if you also win the enemy's reply to it. A trade
+  that looks good but drags a unit out of position, such as a copter chasing a Recon, is a bad
+  trade.
+- **Between two targets, hit the one on worse ground.** A unit on a road or plain takes far more
+  than the same unit in a city. Terrain protects a unit less as it weakens: each star is worth
+  1% per HP, so three stars shield a 5 HP unit half as well as a full one.
+- **Cover every capture.** A lone Infantry sent to a contested property takes it and then loses
+  it. Captures near the enemy need a vehicle or Artillery beside them and a blocker on the tile
+  the enemy would attack from.
+- **Keep the line straight and the tanks together.** The ends of a ragged Infantry line get hit
+  from two sides. Two or three tanks on a front cover each other; one alone is a target. Keep
+  tanks near the middle, where they can turn to either flank.
+- **Set Artillery the turn before.** It cannot move and fire, so it has to be in range before
+  the fight starts, on the side where your Infantry are capturing.
+- **When a fight is lost, leave.** Do not feed units in one at a time. When you are ahead on
+  income, sit back, wall, and let the income win; the leader who keeps pushing is the one who
+  throws the game.
 - **The two-thirds rule.** Count the units on each side that will take part in a fight. Attack if
   the units you can strike first with this turn are at least two thirds of the enemy's. With
   fewer, hold and stand outside their reach.
@@ -174,6 +197,10 @@ These rules of thumb come from strong players' written analysis. Count before yo
 - **Box in a strong unit.** An enemy Tank or Md.Tank in front of your wall can be surrounded with
   Infantry on every tile next to it. It cannot move to anything behind them and must spend its
   attack on a foot soldier.
+- **A wounded unit at the front acts sooner than a new one from the base.** Repair when you can,
+  but check the cost first: a repair is paid before you build, and should not cost you a unit.
+- **Leave a 1 HP Infantry where it blocks.** On a mountain or a road tile it still costs the
+  enemy an attack and still sees.
 - **Repair, do not nurse.** Send a direct unit on 4-9 HP back to a property when the front can
   spare it, and always pull back low Infantry. A Tank on 2-3 HP takes about four turns to mend:
   use it as a blocker instead. An Anti-Air still destroys a copter at 8 HP.
@@ -217,7 +244,8 @@ Order matters, because a unit that has moved can open or close the way for anoth
 
 1. Look at what changed. What did the enemy build, and what are they threatening?
 2. Decide about a CO power before moving anything it would help.
-3. Move units off your own bases, airports and ports, so they are free to build.
+3. Move units off your own bases, airports and ports, so they are free to build. Move a vehicle
+   before the Infantry that would get in its way.
 4. Fire indirects first. They take no counterattack, and every HP they remove makes the direct
    attacks that follow safer.
 5. Then the direct attacks, in the order that costs you least. The first unit to hit a healthy
@@ -227,7 +255,8 @@ Order matters, because a unit that has moved can open or close the way for anoth
    attacks alone.
 6. Capture, and keep capturing units where they are.
 7. Rebuild the wall: fill gaps, cover indirects, step damaged units back to a property to repair.
-8. Build last, answering what the enemy has and the gaps you can now see, from every base.
+8. Build last, answering what the enemy has and the gaps you can now see, from every base:
+   Infantry at the base nearest the front, vehicles at the one behind.
 9. Before ending, look once more at what the enemy can reach. In your note, record how many
    healthy tanks each side has on each front and how many stars the enemy holds.
 
@@ -251,6 +280,9 @@ Order matters, because a unit that has moved can open or close the way for anoth
 - In the games studied, a player's first power came between day 10 and day 15.
 - Use a power for a turn that changes the game: a breakthrough, a mass kill, or the defence of a
   front that would otherwise fall.
+- **Attack first, or fire first?** Attacks made before you fire a power charge your meter;
+  attacks made after it get the bonus and charge nothing. Fire first when the power is what makes
+  the attacks work. When it is a heal or a defence, make the safe attacks first.
 - **Small power now, or big power later?** Use the small one when it lets you destroy at least one
   more unit this turn than you could without it, or when the enemy's power is about to reset the
   board before your big one arrives. Otherwise keep charging.
@@ -329,22 +361,40 @@ defence)
   buy: it sees 5 tiles and needs no spotter.
 - **Build a Fighter only after you have seen enemy air.** It cannot touch the ground. A Fighter on
   day 1 is 20,000 spent on nothing.
+- **Air control decides these games.** When the airports are close together, a Fighter can sit
+  over the enemy's airport and deny everything built there. The usual shape is Neotanks and
+  Bombers on the ground, with Fighters hunting the Bombers.
 - **A Bomber on day 1 is early.** It has nothing to hit but capturing Infantry. Build the first one
   when there are Tanks or Artillery in reach, and no enemy Fighter or Missile seen near them.
 - **B-Copters fade.** They are fine against Infantry, Tanks and Artillery, and nearly useless
   against Md.Tanks, Neotanks and Anti-Air. In high funds those appear early, so do not build
   many.
+- **Heavy tank against Bomber.** While an enemy Bomber is about, keep a Neotank or Md.Tank on a
+  city or HQ. On three stars the Bomber cannot destroy it, and your Anti-Air gets the shot back.
 - **Bait.** A cheap unit left just inside your Anti-Air and Missile range invites a Bomber onto
   your guns.
 - **Fuel.** Fighters, Bombers and Stealths burn 5 a day and crash at 0; B-Copters burn 2. With 99
   fuel that is about two weeks of flying and less when they travel far. Bring them home to one of
   your own airports before the count gets low: it refuels and repairs them.
 
+**The capture phase in high funds**
+
+- A mistake in capturing costs double or more: each property is worth several times the usual.
+- Take the contested, forward properties first and the safe cities at the back last.
+- Build enough Infantry for every uncontested property before the first vehicle. An early Tank
+  has to earn back the income its cost would have captured.
+- **Interrupting a capture is worth a unit here.** Sending a Tank in to stop captures, even if it
+  dies, is correct at these stakes and wrong in a standard game. Keep a running count of the
+  income you have denied them.
+- When your bases are close to the fighting, money in the bank is worth more: you can turn it
+  into the right unit next to the front the turn you need it.
+
 **Heavy ground units**
 
 - Md.Tank (16000) is the standard heavy. A Neotank (22000) is worth the extra only on open
   ground where it gets the first shot. A Mega Tank (28000) is slow and is best as a wall on a
-  property the enemy must take.
+  property the enemy must take: only another Mega Tank or a Bomber really hurts it, but it
+  carries just 3 shots for its main gun and only scratches once they are gone.
 - Rockets (15000) outrange everything on the ground but die to anything that reaches them. Never
   leave one without a unit in front of it.
 - Artillery stays good: it is cheap and it punishes whatever walks up to your wall.
@@ -356,7 +406,9 @@ defence)
 - **Landings favour the defender.** A unit that comes ashore cannot act until its next turn. Keep
   cheap Infantry on the shoals and coast tiles nearest your properties and Artillery within range
   of them.
-- Ships support a land fight; they do not win one alone. A Cruiser answers copters, Bombers and
+- **Keep a unit on an exposed HQ.** A Tank parked there removes the enemy's quickest way to win.
+- Ships support a land fight; they do not win one alone. Battleships and Carriers within range
+  of an enemy port or airport punish whatever is built there. A Cruiser answers copters, Bombers and
   Subs. A Battleship shells a coast from 2-6 tiles and is hunted by Subs and Bombers.
 
 **High funds and the COs.** AWBW's own tier list moves Olaf and Eagle up to the top tier and Andy
@@ -411,10 +463,37 @@ What follows from them:
 - **Guard the HQ in fog.** A transport you never saw can put a foot soldier on your HQ within the
   first week. If your HQ is within about five days' march of an enemy base, keep one Infantry
   within two tiles of it from day 3, or build a Recon to watch the approach.
-- **Recon is a fog unit.** Opening with one or two is normal in fog and wrong without it. Post
-  them forward, where they watch the contested properties and the roads the enemy must use, but
-  one tile outside the reach of the nearest enemy Tank. A damaged Recon still scouts: pull it
-  back out of reach instead of trading it.
+- **Buy a Recon for a flank you cannot see, not out of habit.** Strong players disagree about
+  early Recons. A day-3 Recon is a gamble: it falls off as soon as tanks appear, and an opponent
+  who skipped theirs has a Tank to kill yours. On a map with little early Infantry fighting, more
+  Infantry and an earlier Tank are often better, and a Tank sees 3 tiles itself. Build the Recon
+  when a front has no vision, post it where it watches the contested properties and the roads
+  the enemy must use, one tile outside the reach of the nearest enemy Tank, and keep it in a
+  wood. A Recon on 1 HP still sees as far as a new one: hide it, do not trade it.
+- **Do not walk into their sight for nothing.** Every unit they see tells them your plan. If a
+  unit can wait one tile outside the range of their scouts this turn, it should.
+- **Assume they are where you are.** If you built your first Tank this turn, assume they did too.
+  If they have an airport your side can be reached from, build an Anti-Air before you see a
+  copter. Players have lost games to four copters they never saw coming.
+- **Read what you do see.** An indirect shot came from somewhere: there is an Artillery in the
+  wood within range. Infantry that walked out of a wood means that wood is now empty. A Tank that
+  left a city may mean the Rockets behind it left too. A Rocket that sits on a city without
+  firing is a trap waiting for you to step in.
+- **Strike with the rear unit first.** In fog, the unit furthest back attacks first: what its
+  shot reveals, the unit in front can still reach. Infantry stepped onto a tile that sees into a
+  wood lets your Artillery fire into it.
+- **A blind heavy unit is a dead one.** A Md.Tank or Neotank sees 1 tile. Until a scout has shown
+  you what is ahead, it waits on a defensive tile. Strong players will spend a Recon to see an
+  army before committing a Md.Tank to it.
+- **One Anti-Air on a guess is fine; two is a gamble.** Without seeing enemy air, the usual time
+  for the first is around day 8 to 10, or as soon as their airport can reach you. Keep it back,
+  in a wood.
+- **Check a wood before flying past it.** Count the wood tiles between your copter and where an
+  Anti-Air could be hiding. Never open an attack with the copter.
+- **Attack from the road if it shows you the wood.** Knowing what is in a forest is worth more
+  than the defence star you gave up to look.
+- **Fog flatters you.** You cannot see their income or army, so every local win feels like the
+  game. Fog punishes attackers. Push only as far as you have looked.
 - **A foot soldier on a mountain is the cheap outpost.** On a map with mountains near the front,
   put Infantry there before buying a third Recon.
 - **Count before you commit.** Before an attack, count how many enemy units you can see that can

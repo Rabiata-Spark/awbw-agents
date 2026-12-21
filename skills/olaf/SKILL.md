@@ -60,6 +60,8 @@ the game in the two turns that follow.**
 - **Copters gain from your snow.** Enemy air crawls at half speed while yours flies normally, so
   your B-Copters cannot be caught on those turns.
 - **Against Max, build Artillery.** He has none worth the name and must charge it.
+- **Against Eagle, get through his Infantry fast.** His strength is the vehicles and aircraft
+  behind the wall. Do not let him sit and build.
 - **Against Eagle, Winter Fury has to break his army in one turn.** Hit his vehicles and aircraft
   before his Infantry, and do not trade it down to a Blizzard. Do not try to out-build him in the
   air.
@@ -113,6 +115,16 @@ Get the most from it:
 - Their attack depends on air units, which snow cuts to half speed.
 - Winter Fury is too far away to matter and a stalled enemy turn wins something now.
 
+**The air game is the exception.** On a map where both sides fly, and above all in high funds, a
+top player won by firing Blizzard again and again and never saving for Winter Fury. Snow cuts an
+enemy Fighter from 9 movement to 4, so it cannot reach your Bombers, while yours fly at full
+speed. He fired each Blizzard on the turn a Bomber of his would otherwise be exposed, attacked on
+the snow turns, and pulled back to regroup on the clear ones. If the enemy's answer to your army
+is in the air, Blizzard is a weapon, not a delay.
+
+**Against Eagle,** keep a Blizzard in hand for the turn his super power is ready: his units move
+twice, but in snow each move goes half as far.
+
 If none of those is true, keep charging.
 
 ## Mistakes with Olaf
@@ -134,6 +146,8 @@ If none of those is true, keep charging.
 - **Stay on roads.** Units on roads keep their movement.
 - **Bait the Blizzard.** Making him spend 3 stars on a Blizzard that achieves little pushes Winter
   Fury back and raises its price.
+- **Fight him on the ground.** Snow halves aircraft movement and leaves roads alone. Against Olaf,
+  lean on tanks and keep to the roads; a big air force is what his snow punishes most.
 - **Do not let him buy meter.** He will offer trades that are slightly bad for him to reach
   Winter Fury sooner. Killing a cheap unit of his is fine; a long exchange of damage is what he
   wants.
