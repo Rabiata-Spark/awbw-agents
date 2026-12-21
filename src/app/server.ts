@@ -8,13 +8,13 @@
 // are written to .env, and from then on only "set" or "not set" is shown.
 import { spawn } from 'node:child_process';
 import type { ChildProcess } from 'node:child_process';
-import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import { createHmac, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import type { IncomingMessage, Server, ServerResponse } from 'node:http';
 import { extname, join, resolve } from 'node:path';
 import { CO_NAMES } from '../engine';
-import { parseAgentConfig } from '../agent/config';
+import { agentConfigProblem, parseAgentConfig } from '../agent/config';
 
 export interface AppOptions {
   /** The project folder: agents/, skills/, .env and .agent-state/ live here. */
@@ -78,10 +78,11 @@ export function createApp(options: AppOptions): Server & { runs: Map<string, Run
     const want = Buffer.from(sign(expires)), got = Buffer.from(token);
     return want.length === got.length && timingSafeEqual(want, got);
   };
-  const passwordMatches = (given: string): boolean => {
-    const a = createHmac('sha256', signingKey).update(given).digest(), b = createHmac('sha256', signingKey).update(options.password ?? '').digest();
-    return timingSafeEqual(a, b);
-  };
+  // The password is compared through a slow, salted key derivation, so a guess costs real time
+  // and the comparison leaks nothing through its timing.
+  const salt = randomBytes(16);
+  const expected = options.password ? scryptSync(options.password, salt, 32) : null;
+  const passwordMatches = (given: string): boolean => expected !== null && timingSafeEqual(scryptSync(given, salt, 32), expected);
   let failedLogins = 0, lockedUntil = 0;
 
   // ---- reading the project ----------------------------------------------------------------
@@ -107,8 +108,8 @@ export function createApp(options: AppOptions): Server & { runs: Map<string, Run
 
   function describeAgent(id: string) {
     const raw = readJson<Record<string, unknown>>(join(dirs.agents, id + '.json'));
-    let config: ReturnType<typeof parseAgentConfig> | null = null, problem = '';
-    try { config = parseAgentConfig(raw); } catch (e) { problem = e instanceof Error ? e.message : String(e); }
+    const problem = agentConfigProblem(raw) ?? '';
+    const config = problem ? null : parseAgentConfig(raw);
     const env = readEnvFile(envPath);
     const key = config ? accountKey(config.account ?? config.name) : '';
     const providerKey = config ? ({ openai: 'OPENAI_API_KEY', anthropic: 'ANTHROPIC_API_KEY', gemini: 'GEMINI_API_KEY', scripted: '' } as Record<string, string>)[config.provider] : '';
@@ -206,7 +207,8 @@ export function createApp(options: AppOptions): Server & { runs: Map<string, Run
       const file = join(dirs.agents, id + '.json');
       if (!path[2] && method === 'PUT') {
         const body = await readBody(req);
-        try { parseAgentConfig(body); } catch (e) { return send(res, 400, { error: e instanceof Error ? e.message : String(e) }); }
+        const problem = agentConfigProblem(body);
+        if (problem) return send(res, 400, { error: problem });
         mkdirSync(dirs.agents, { recursive: true });
         writeFileSync(file, JSON.stringify(body, null, 2) + '\n');
         return send(res, 200, { ok: true, agent: describeAgent(id) });
@@ -248,7 +250,8 @@ export function createApp(options: AppOptions): Server & { runs: Map<string, Run
     const url = new URL(req.url ?? '/', 'http://x');
     if (url.pathname.startsWith('/api/')) {
       api(req, res, url.pathname.slice(5).split('/').filter(Boolean).map(decodeURIComponent), url.searchParams)
-        .catch(e => send(res, 400, { error: e instanceof Error ? e.message : 'Bad request.' }));
+        // The reason stays in the server's own log; the visitor gets a plain sentence.
+        .catch(e => { console.error('Request failed:', e); send(res, 400, { error: 'That request could not be read. It may be too large or not valid JSON.' }); });
       return;
     }
     const name = url.pathname === '/' ? 'index.html' : url.pathname.slice(1);
