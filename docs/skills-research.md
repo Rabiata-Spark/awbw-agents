@@ -207,3 +207,44 @@ or in part: three fog games, three team or team-league casts, and four high-fund
   long team-tournament cast was read for its first quarter and turned out to be one-on-one games.
   Advice about transports (APCs, Landers, T-Copters) was left out because agents cannot load
   units yet.
+
+## A study of 105 league games (December 2026)
+
+`src/study` downloads AWBW's replay file for finished games, reduces each to a summary without
+player names, and computes statistics. The first batch was 105 Global League games that lasted
+at least 10 days: 49 standard, 31 fog and 25 High Funds, including 14 Andy, 19 Olaf and 28 Max
+player-games. All were one-on-one. Seven had no recorded winner and are left out of comparisons.
+Two analysts then tested specific questions with per-game sign and binomial tests.
+
+What the data supports, and is now in the skills with its numbers:
+
+- Standard: unit count predicts the winner and income does not; a 3-unit lead from day 12 wins
+  17 of 20; the gap is opened by kills on days 6 to 10 while builds, spending and captures stay
+  level; the first kill, the speed of reaction and early income predict nothing.
+- Fog: every winner builds Recons, but earlier or more Recons do not win; winners build more
+  Tanks (22 of 28 games); small leads are less safe than in standard.
+- High Funds: the opening timeline, the build mix, no banking, the first Bomber (14 of 19),
+  Neotanks over Mega Tanks, almost no Missiles, and a unit cap that rarely matters.
+- COs: Olaf fires only Winter Fury; Andy almost only Hyper Upgrade; Max builds no Artillery and
+  uses both powers equally.
+
+What the study corrected in these skills: the High Funds timeline (heavy units come around day
+9, not day 2 to 4), "B-Copters fade", Missiles as the default answer to aircraft, and the weight
+given to early Recons. It also shows the repeated-Blizzard Olaf game from the videos to be an
+outlier.
+
+Caveats that apply to every number:
+
+- **Correlation, not proof.** Where a difference appears before the unit gap opens (kills on days
+  6 to 10, Tanks in fog) it is a plausible cause. Where it appears after (late B-Copters, late
+  Anti-Air), it may be an effect of winning.
+- **Seat.** On these maps the second player starts with an extra Infantry or property, so early
+  "who is ahead" figures partly measure who moved second. The second player won 70% of the High
+  Funds games (16 of 23), which is not distinguishable from an even split at this sample size.
+- **Survivors.** Games end by resignation around day 15 (standard) and day 20 (fog), so figures
+  for later days describe only the long games.
+- **Small samples.** Anything about a single CO, a matchup, or a rare unit rests on a handful of
+  games. No player ratings were available, so these are league games across the field, not
+  top players only.
+- **Known data flaws:** kills and losses disagree slightly in about a fifth of games, unit counts
+  can exceed 50 (probably loaded units), and income ignores CO bonuses.

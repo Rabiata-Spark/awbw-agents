@@ -72,8 +72,11 @@ the game in the two turns that follow.**
 
 ## Using the powers
 
-**Winter Fury is the plan.** In the games studied, every Olaf player who fired a power fired
-Winter Fury and none used Blizzard. The first came around day 12 or 13 and a second around day 16.
+**Winter Fury is the plan.** Across 19 Olaf players in 105 league games there were 34 Winter
+Furies and not one Blizzard. The first came between day 8 and day 15 (day 12 on average, day 8 or
+9 in high funds) and the second three to six days later. Its effect shows in the numbers: over
+the enemy's next two turns their army shrank by about 6%, where after an ordinary Olaf turn it
+grew by about 24%.
 On those turns they made 12 to 21 attacks with 3 to 8 kills, about double a normal turn.
 
 The usual way is to fire it at the **start** of your turn, then attack with everything:
@@ -115,8 +118,9 @@ Get the most from it:
 - Their attack depends on air units, which snow cuts to half speed.
 - Winter Fury is too far away to matter and a stalled enemy turn wins something now.
 
-**The air game is the exception.** On a map where both sides fly, and above all in high funds, a
-top player won by firing Blizzard again and again and never saving for Winter Fury. Snow cuts an
+**The air game may be an exception.** This rests on one commented game and goes against what
+league players do, so treat it as an idea to test. On a map where both sides fly, in high funds,
+a top player won by firing Blizzard again and again and never saving for Winter Fury. Snow cuts an
 enemy Fighter from 9 movement to 4, so it cannot reach your Bombers, while yours fly at full
 speed. He fired each Blizzard on the turn a Bomber of his would otherwise be exposed, attacked on
 the snow turns, and pulled back to regroup on the clear ones. If the enemy's answer to your army

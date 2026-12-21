@@ -60,7 +60,8 @@ Two things follow.
 
 **His artillery is close to useless.** With range reduced to exactly 2 tiles it can hit only one
 ring of tiles, at 90% attack. Rockets keep a 3–4 range and can still do a job on a road-heavy map
-or in a standoff. In the games studied, six Max players built no artillery and no rockets at all.
+or in a standoff. Across 28 Max players in 105 league games, the total was no Artillery at all and 2 Rockets, while
+their opponents built Artillery in two games out of three.
 
 ## How that changes the way you play
 
@@ -71,8 +72,10 @@ developed.**
 
 - **Trade tanks early and often.** From the first tank fights around day 5 to 8, look for
   exchanges. Each one leaves you ahead.
-- **Build tanks and B-Copters.** Max players in the games studied built Infantry 52%, Tank 30%,
-  B-Copter 10%, Anti-Air 5%, and up to eight copters in a game. Copters get the full bonus, ignore
+- **Build tanks and B-Copters.** Max players in 105 league games built Infantry 50%, Tank 23%,
+  B-Copter 9% and Anti-Air 7%: a median of four copters and two Anti-Air a game. The Max players
+  who won spent about twice the share on aircraft that the Max players who lost did (30% against
+  15%, from 12 winners and 12 losers, so a lead to follow, not a law). Copters get the full bonus, ignore
   terrain and are hard for other air units to stop. Add Anti-Air, which is boosted as well, to
   protect them.
 - **Prefer open maps and open fronts.** Your direct units need room to reach targets. Chokepoints
@@ -105,6 +108,12 @@ the enemy placed just outside 6.
 - **Aim at what the extra damage kills.** Tanks that two of yours could not quite finish now die.
   Infantry in cities die to a tank and an infantry. Use the extra movement to reach artillery and
   Anti-Air behind the wall.
+- **League players use both powers about equally** (26 Max Forces, 25 Max Blasts). Max Force comes
+  first, around day 10 in high funds and day 15 in standard. A Max Blast turn is all-in: the Max
+  player's own army value fell far more on those turns than on ordinary ones. In the eight
+  high-funds games with a result, every Max who won opened with Max Force or fired nothing, and
+  every Max who lost opened with Max Blast. Eight games prove little, but do not save for Max
+  Blast by habit.
 - **Choose Max Blast for a breakthrough,** when 160% attack and +2 movement let you reach their
   rear, or their HQ and bases, and end the game. If Max Force already wins the front this turn, use
   Max Force.

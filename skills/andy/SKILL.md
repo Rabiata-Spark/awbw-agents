@@ -53,6 +53,13 @@ Upgrade with a large army of damaged units still alive.**
 
 ## Using the powers
 
+**What league players do.** Across 14 Andy players in 105 league games there were 15 Hyper
+Upgrades and 2 Hyper Repairs. They typically had Hyper Repair available for a turn and kept
+charging. The first Hyper Upgrade came around day 13. Its effect is defensive as much as
+offensive: over the enemy's next two turns their army grew by about 5%, against 28% after an
+ordinary Andy turn. Andy won only 5 of those 14 games, which fits his place low on the tier
+list.
+
 **Save for Hyper Upgrade.** Hyper Repair is weak for its cost: 2 HP rarely changes who wins a
 fight, and using it pushes the super power further away and makes every later star dearer. In the
 games studied, the one Andy player who spent the meter on Hyper Repair twice lost. The one who
@@ -68,7 +75,11 @@ Use Hyper Repair when 2 HP decides something now:
 - When it finishes a capture: a wounded Infantry healed 2 HP takes that many more points off the
   property this turn.
 
-Some strong players go further and use the small heal often, because each use keeps later powers
+The Andy players who won spent about a quarter of their funds on aircraft and little on heavy
+tanks; those who lost did the reverse. That is 5 winners and 9 losers, too few to call a rule,
+but it argues against building Md.Tanks just to hold value for the heal.
+
+One commentator goes the other way and uses the small heal often, because each use keeps later powers
 cheaper than one big one does. That works when there is real damage to heal every few turns. A
 Hyper Repair fired on a turn with little to heal is the classic waste: hold it until the front
 units are actually hurt.

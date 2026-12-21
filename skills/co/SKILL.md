@@ -85,13 +85,19 @@ more, read "High funds, air and sea" below: several of these rules turn round.
   first, because air units get no terrain defence. Do not buy an Anti-Air where fresh enemy
   tanks are near and you have none: it will only feed them.
 - **Income counts only once it is units.** At the end of your turn, if you hold 1000 or more and
-  a base is empty, you have wasted a unit. A player who spends everything out-grows a richer one
-  who banks.
+  a base is empty, you have wasted a unit. League players all do this: winners and losers both
+  build about three units a turn from day 6 and leave 1500 to 3500 unspent, so spending well will
+  not win you a game against them, but spending badly will lose one.
 - **Do not save without a reason.** Leaving a base empty to afford something bigger costs unit
   count now. It is worth it only when the bigger unit solves a problem cheaper units cannot.
-- **Heavy units come late and stay rare.** About a third of strong players build a Md.Tank at all,
-  around day 13. Neotanks and Bombers appear from day 17, as wallbreakers, when income is high and
-  the cheap units have fought each other to a standstill.
+- **Heavy units come late and stay rare.** In 47 standard league games about half the players
+  built a Md.Tank, first around day 12, and a quarter built a Neotank, around day 14. Bombers and
+  Fighters were built by fewer than one player in ten. The usual first-build days: Tank 5,
+  Artillery 7, B-Copter 9, Anti-Air 10 or 11.
+- **The build mix that league games settle on:** days 1 to 5, nine units in ten are Infantry and
+  the rest Tanks. Days 6 to 12: Infantry 4 in 10, Tanks 3 in 10, then B-Copters, Artillery and
+  Anti-Air. From day 13 winners put more into B-Copters (about 1 build in 8) than losers do; extra
+  Anti-Air late did not help the players who built it.
 - **Skip the airport or port on some turns.** Bases matter every turn. Air units are bought when
   needed.
 
@@ -147,10 +153,29 @@ You must be able to estimate a fight before you take it.
 
 These rules of thumb come from strong players' written analysis. Count before you attack.
 
-- **Unit count is the first sign of who is winning.** Commentators on league games check it
-  before anything else: army value recovers quickly, unit count does not, and the side with
-  fewer units gets hit two or three times for every hit it lands. Income is the second sign.
-  Never let yourself fall behind on units to afford something expensive.
+- **Unit count is the sign of who is winning. Income is not.** In 47 standard league games, the
+  side with more units on day 15 won 9 times in 10; the side with more income won less than half.
+  How big the lead is matters:
+  - 1 or 2 units ahead means nothing before day 12 (a coin flip).
+  - 3 or more units ahead from day 12 on won 17 games of 20.
+  - 6 or more units ahead from day 9 on won 74 of 75.
+  - A player 3 or more units behind on day 12 came back in 3 games of 20.
+  Never fall behind on units to afford something expensive.
+- **The game is decided on days 6 to 10, by kills.** Winners and losers build the same number of
+  units, spend the same and capture the same through day 10. What differs is trades: the player
+  who destroys more than they lose over days 6 to 10 wins about 7 games in 10, even when the unit
+  counts still look level on day 10. The unit lead that decides the game shows up around day 10
+  and the loser resigns about five days later. So in that window take only the trades you win,
+  and count a turn in which you lost a unit for nothing as a turn lost.
+- **Come back by out-killing, not by a power.** In the comebacks on record the trailing player
+  out-killed the leader over the next six days. A power fired while three or more units behind
+  rescued 5 games of 32.
+- **The first kill is worth nothing in itself.** Whoever got it won exactly half the time. Do not
+  overextend for an early pick.
+- **Do not read early income as a lead.** Maps give the second player more properties early to
+  make up for moving second, so being ahead on income on day 4 to 10 predicts nothing.
+- **Speed of reaction is not what loses games.** Every league player answers a new enemy unit
+  within a day. Answer it, then go back to winning trades.
 - **Finish what you hit.** Take the kill when it is there, above all on Recons, which keep
   scouting at 1 HP, and on anything facing a CO who heals.
 - **Fights come in chains.** Start one only if you also win the enemy's reply to it. A trade
@@ -277,7 +302,10 @@ Order matters, because a unit that has moved can open or close the way for anoth
   twice as fast as dealing it.
 - Every power you use makes each later star cost a fifth more. Nothing charges while your own
   power is active. Using the CO power spends only its own cost and keeps the rest.
-- In the games studied, a player's first power came between day 10 and day 15.
+- In league games the first power comes around day 12. A power turn averages 10 attacks and 4 to 5
+  kills, against 3 attacks and 1 kill on an ordinary turn, so it is worth about three turns of
+  fighting. Winners get more from it: 4.2 kills per power against 2.7 for losers. The value of a
+  power is the kills you have lined up for it, not the day you fire it.
 - Use a power for a turn that changes the game: a breakthrough, a mass kill, or the defence of a
   front that would otherwise fall.
 - **Attack first, or fire first?** Attacks made before you fire a power charge your meter;
@@ -327,17 +355,28 @@ in a turn, one per base, airport and port, and the cap of 50 units.
 **What changes**
 
 - **Capturing still comes first, and matters more.** Every property pays the higher rate every
-  day. Day 1 is Infantry on every base, plus a Recon in fog. Nothing expensive can reach the
-  enemy on day 1.
+  day. In 25 High Funds league games, 98% of what players built on days 1 and 2 was Infantry.
+  Nothing expensive can reach the enemy on day 1.
+- **The opening that league players use at 2000 per property:** Infantry only on days 1 and 2;
+  the first Tank on day 3; B-Copters and Anti-Air from days 4 to 8; the first Neotank around day
+  7 to 9; the first Bomber around day 11. Two builds a turn for the first three days, four a
+  turn from day 5. At higher funds settings everything comes a little sooner, in the same order.
 - **Use every base every turn, and every airport once the capturing is under way.** A build site
   left empty is the one thing you cannot buy back. If the right unit costs more than you have,
   bank this turn and build it next turn; that is normal here.
-- **Expensive units arrive from day 2 to 4,** not day 13. Expect Md.Tanks, Bombers and Fighters
-  early, and plan your Anti-Air before you see them.
-- **Once you are near 50 units, each slot must earn its place.** Stop adding Infantry beyond what
-  your walls and captures need. Replace losses with the strongest unit that fits the job.
-- **Powers come early and often.** A lost Bomber gives its owner 2.4 stars and its killer 1.2.
-  Read both meters from day 4, not day 10.
+- **Expensive units arrive about a week earlier than in a standard game,** not on day 2. By day
+  10 almost every player has a Neotank, an Anti-Air and B-Copters, and most have a Md.Tank.
+- **The mix league players settle on:** days 6 to 12, a quarter Infantry, a quarter Tanks, then
+  B-Copters (about 1 build in 7), Anti-Air (1 in 10) and Neotanks. From day 13, a quarter
+  Infantry, then Anti-Air, B-Copters and Neotanks in roughly equal shares, with a few Bombers.
+- **Do not bank.** Only 2 turns in 719 had no build at all, and the losers were the ones carrying
+  more unspent money through day 10. Spend down to less than the cost of an Infantry.
+- **The 50-unit cap rarely bites.** In league games the typical army peaked at about 29 units and
+  fewer than one player in five passed 40. It matters only in long games; when you do get near
+  it, stop adding Infantry beyond what your walls and captures need.
+- **Powers come a little earlier and more often:** the first around day 11, two or three a game.
+  A lost Bomber gives its owner 2.4 stars and its killer 1.2, so expensive trades swing the
+  meters fast. Firing first won exactly half the time: what counts is the kills on the turn.
 - Ports mostly stay idle unless the map makes you cross water.
 
 **Air, with the numbers** (base damage, before HP, terrain and luck; air units get no terrain
@@ -356,19 +395,26 @@ defence)
 - **One Anti-Air does not kill a Bomber.** A full-health Anti-Air leaves it on 2 or 3 HP, and only
   if the Anti-Air shoots first; a Bomber that shoots first destroys the Anti-Air. Killing a Bomber
   takes two Anti-Airs, a Missile, or a Fighter.
-- **Keep about one Anti-Air or Missile for every two enemy air units you have seen,** standing
-  beside your tanks, because tanks are what kills Anti-Air. In fog the Missile is the better
-  buy: it sees 5 tiles and needs no spotter.
+- **Build Anti-Air as a matter of course, standing beside your tanks,** because tanks are what
+  kills Anti-Air. Nearly every High Funds league player has one by day 8 and they become one
+  build in six late on. Piling up more Anti-Air than the opponent has aircraft did not separate
+  winners from losers. League players almost never build Missiles: only 4 players in 25 games did,
+  and all four lost. Treat the Missile as a special answer, not the default.
 - **Build a Fighter only after you have seen enemy air.** It cannot touch the ground. A Fighter on
   day 1 is 20,000 spent on nothing.
 - **Air control decides these games.** When the airports are close together, a Fighter can sit
   over the enemy's airport and deny everything built there. The usual shape is Neotanks and
   Bombers on the ground, with Fighters hunting the Bombers.
-- **A Bomber on day 1 is early.** It has nothing to hit but capturing Infantry. Build the first one
-  when there are Tanks or Artillery in reach, and no enemy Fighter or Missile seen near them.
-- **B-Copters fade.** They are fine against Infantry, Tanks and Artillery, and nearly useless
-  against Md.Tanks, Neotanks and Anti-Air. In high funds those appear early, so do not build
-  many.
+- **Be the first with a Bomber, around day 11.** The first player to build one won 14 games of 19,
+  and winners had more Bombers by day 12 in 9 games of 11. Its builder was as often behind as
+  ahead at that moment, so it is not just the leader's toy. A Bomber on day 1 has nothing to hit
+  but capturing Infantry.
+- **A Fighter is a reply, not a plan.** Players who built one after the enemy's aircraft appeared
+  won no more than players who built none. Build it when their Bombers are what is hurting you.
+- **B-Copters stay in the army all game.** They are weak against Md.Tanks, Neotanks and Anti-Air,
+  yet league players keep building them, about one build in seven from day 6 to the end: they are
+  cheap, fast, and kill the Infantry, Tanks and Artillery that still make up half of every army.
+  Aim them at those, never at the heavies.
 - **Heavy tank against Bomber.** While an enemy Bomber is about, keep a Neotank or Md.Tank on a
   city or HQ. On three stars the Bomber cannot destroy it, and your Anti-Air gets the shot back.
 - **Bait.** A cheap unit left just inside your Anti-Air and Missile range invites a Bomber onto
@@ -391,8 +437,9 @@ defence)
 
 **Heavy ground units**
 
-- Md.Tank (16000) is the standard heavy. A Neotank (22000) is worth the extra only on open
-  ground where it gets the first shot. A Mega Tank (28000) is slow and is best as a wall on a
+- **The Neotank (22000) is the heavy league players choose in high funds:** winners built about
+  four a game and one Md.Tank (16000). Mega Tanks were built twice as often by losers as by
+  winners. A Mega Tank (28000) is slow and is best as a wall on a
   property the enemy must take: only another Mega Tank or a Bomber really hurts it, but it
   carries just 3 shots for its main gun and only scratches once they are gone.
 - Rockets (15000) outrange everything on the ground but die to anything that reaches them. Never
@@ -419,8 +466,8 @@ value.
 **Against Eagle.** His aircraft attack at +15% and defend at +10%, and burn less fuel; his ships
 are weak. His super power, Lightning Strike, lets every non-foot unit move and attack a second
 time, so on that turn his Bombers reach twice as far. When his meter is close to full, pull
-expensive units back under Anti-Air and Missile cover and spread them out. Against him, build
-Missiles and Anti-Air before you need them.
+expensive units back under Anti-Air cover and spread them out. Against him, have Anti-Air on
+the board before you need it.
 
 ## Fog of war
 
@@ -463,13 +510,22 @@ What follows from them:
 - **Guard the HQ in fog.** A transport you never saw can put a foot soldier on your HQ within the
   first week. If your HQ is within about five days' march of an enemy base, keep one Infantry
   within two tiles of it from day 3, or build a Recon to watch the approach.
-- **Buy a Recon for a flank you cannot see, not out of habit.** Strong players disagree about
-  early Recons. A day-3 Recon is a gamble: it falls off as soon as tanks appear, and an opponent
-  who skipped theirs has a Tank to kill yours. On a map with little early Infantry fighting, more
-  Infantry and an earlier Tank are often better, and a Tank sees 3 tiles itself. Build the Recon
-  when a front has no vision, post it where it watches the contested properties and the roads
-  the enemy must use, one tile outside the reach of the nearest enemy Tank, and keep it in a
-  wood. A Recon on 1 HP still sees as far as a new one: hide it, do not trade it.
+- **Build Recons, but do not expect them to win the game.** In 28 fog league games every winner
+  built Recons: the first around day 5, three or four over the game, about one build in twelve
+  from start to finish. But the player who built one earlier, or built more, did not win more
+  often. They are the price of playing in fog, not an edge. Commentators add that a day-3 Recon is
+  a gamble, because the opponent's first Tank kills it. Post a Recon where it watches the
+  contested properties and the roads the enemy must use, one tile outside the reach of the
+  nearest enemy Tank, and keep it in a wood. A Recon on 1 HP still sees as far as a new one: hide
+  it, do not trade it.
+- **In fog, build Tanks, not Artillery.** This is the clearest difference between fog winners and
+  losers: winners put a larger share of their builds into Tanks in 22 games of 28, and the player
+  with more Tanks by day 10 won about 7 in 10. Losers built more Artillery, which cannot see its
+  own targets, though a few games account for much of that. A Tank sees 3 tiles and can act on
+  what it finds.
+- **A small lead is not safe in fog.** Six or more units ahead from day 11 won 33 games of 37, but
+  three to five units ahead won only somewhat more than half. The trades that decide a fog game
+  come later than in a standard one, on days 11 to 15. Keep scouting when you are ahead.
 - **Do not walk into their sight for nothing.** Every unit they see tells them your plan. If a
   unit can wait one tile outside the range of their scouts this turn, it should.
 - **Assume they are where you are.** If you built your first Tank this turn, assume they did too.
