@@ -324,3 +324,58 @@ test('an agent plays a four-player team game in fog, including moves stopped by 
   assert.ok(news.some(l => /came into sight|no longer in sight/.test(l)), 'the briefing tells what moved in and out of sight');
   assert.ok(news.some(l => /team mate/.test(l)), 'and what the team mate did');
 });
+
+/** Twelve players on a 4 by 3 grid of home plots, each with an HQ, two bases and a city. */
+function twelveHomes(): GameMap {
+  const w = 24, h = 15, terrain = new Array<number>(w * h).fill(T.PLAIN), owner = new Array<number>(w * h).fill(-1);
+  const put = (x: number, y: number, t: number, o = -1) => { terrain[y * w + x] = t; owner[y * w + x] = o; };
+  for (let p = 0; p < 12; p++) {
+    const x = (p % 4) * 6 + 2, y = Math.floor(p / 4) * 5 + 2;
+    put(x, y, T.HQ, p); put(x + 1, y, T.BASE, p); put(x, y + 1, T.BASE, p);
+    put(x + 2, y + 1, T.CITY); put(x - 1, y - 1, T.WOOD); put(x + 3, y - 1, T.CITY);
+  }
+  return finishMap(w, h, terrain, owner, 'Twelve Homes');
+}
+
+test('twelve players: a free-for-all and a three-team game both play through with the built-in bot', () => {
+  for (const teams of [undefined, [0, 1, 2, 0, 1, 2, 0, 1, 2, 0, 1, 2]]) {
+    const s = newGame(twelveHomes(), { teams, fundsPerProperty: 2000, cos: ['Andy', 'Max', 'Olaf'] });
+    assert.equal(s.funds.length, 12);
+    const order: number[] = [];
+    const rng = rngFrom(21);
+    let out = 0;
+    for (let k = 0; k < 60000 && s.winner === null && s.day <= 30; k++) {
+      if (s.day === 1 && order[order.length - 1] !== s.turn) order.push(s.turn);
+      const result = applyAction(s, nextAction(s, 'hard'), rng);
+      assert.ok(result.ok, result.error);
+      out = s.alive.filter(a => !a).length;
+    }
+    assert.deepEqual(order, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], 'everyone moves in order on day 1');
+    assert.ok(s.day > 10 || s.winner !== null, 'the game went on for many days');
+    assert.ok(out >= 1 || s.winner !== null || s.units.filter(Boolean).length > 60, 'and came to blows (' + out + ' players out)');
+  }
+});
+
+test('an agent plays as one of twelve in fog through the stand-in server', async () => {
+  const teams = [0, 1, 2, 0, 1, 2, 0, 1, 2, 0, 1, 2];
+  const awbw = new FakeAwbw(twelveHomes(), ['Andy', 'Max', 'Olaf', 'Andy', 'Max', 'Olaf', 'Andy', 'Max', 'Olaf', 'Andy', 'Max', 'Olaf'], 6, rngFrom(13), { teams, fundsPerProperty: 2000, fog: true });
+  awbw.playOthers();
+  const session = await LiveSession.open(awbw, 1);
+  assert.equal(session.me, 6);
+  assert.deepEqual(session.state.team, teams);
+  const agent = createAgent(parseAgentConfig({ name: 'Andy', co: 'Andy', provider: 'scripted' }), scriptedProvider(botScript(session)));
+  let turns = 0;
+  while (awbw.real.winner === null && awbw.real.alive[6] && awbw.real.day <= 14) {
+    const report = await playTurn(agent, session);
+    assert.notEqual(report.endedBy, 'fallback', report.reason);
+    turns++;
+    if (awbw.real.winner !== null) break;
+    awbw.playOthers();
+    await session.refresh();
+    const server = readPosition(await awbw.gamePage(1));
+    assert.ok(!server.problems);
+    assert.equal(visible(session.state), visible(server.state), 'day ' + awbw.real.day);
+  }
+  assert.ok(turns >= 8, turns + ' turns played');
+  assert.ok(awbw.sent.some(m => m.action === 'Capt') && awbw.sent.some(m => m.action === 'Build'));
+});
