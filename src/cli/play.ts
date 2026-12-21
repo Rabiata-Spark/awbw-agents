@@ -71,6 +71,7 @@ if (session.co.toLowerCase() !== config.co.toLowerCase()) {
 }
 
 if (args.includes('--resign')) {
+  let waiting = false;
   // AWBW asks for the account's password again to confirm a resignation. It goes straight from
   // the environment into the message and is never logged. In games with more than two players
   // AWBW may only take a resignation on the player's own turn, so this waits for it if refused.
@@ -78,6 +79,14 @@ if (args.includes('--resign')) {
     const s = session.state;
     if (session.ended || s.winner !== null) { console.log(stamp() + ' The game is already over; nothing to resign.'); break; }
     if (!s.alive[session.me]) { console.log(stamp() + ' ' + config.name + ' is already out of the game.'); break; }
+    // With more than two players, wait for the turn before asking, so the password is sent once.
+    if (s.funds.length > 2 && s.turn !== session.me && !once) {
+      if (!waiting) console.log(stamp() + ' Waiting for ' + config.name + '\'s turn to resign (now player ' + (s.turn + 1) + ', day ' + s.day + ')…');
+      waiting = true;
+      await sleep(pollMs);
+      await session.refresh().catch(() => undefined);
+      continue;
+    }
     try {
       await client.send(gameId, { action: 'Resign', password: password!, playerID: session.playerId });
       console.log(stamp() + ' ' + config.name + ' has resigned from game ' + gameId + '.');
