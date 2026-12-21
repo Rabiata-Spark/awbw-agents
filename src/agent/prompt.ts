@@ -20,14 +20,16 @@ export function rulesReference(): string {
     'Units:', ...units, '',
     'Terrain in clear weather (air units pay 1 everywhere and get no defence from terrain):', ...terrain, '',
     'How the game works:',
-    '- You win by capturing the enemy HQ or by destroying every enemy unit.',
-    '- Each city, base, airport, port and HQ you own pays 1000 funds at the start of your turn. Funds buy units at your bases (ground), airports (air) and ports (ships).',
+    '- You win by capturing the enemy HQ or by destroying every enemy unit. With more than two players, that puts one player out; the last team in the game wins.',
+    '- Each city, base, airport, port and HQ you own pays funds at the start of your turn: 1000 each unless the game is set otherwise. Your income is shown every turn. Funds buy units at your bases (ground), airports (air) and ports (ships).',
     '- Only Infantry and Mech capture. A capture takes points equal to the unit\'s HP from a property\'s 20, and resets if the unit leaves or dies.',
     '- A unit moves, then may attack or capture, and is done for the turn. A direct unit attacks an adjacent enemy and takes a counterattack if the enemy survives. An indirect unit attacks from range, takes no counterattack, and cannot move and fire in the same turn.',
     '- Damage scales with the attacker\'s HP and falls with the defender\'s terrain: each defence star cuts damage by 1% per HP the defender has. A damaged unit hits much less hard, so striking first matters.',
     '- A unit on one of your own properties of the right kind (city, base or HQ for ground units; airport for air; port for ships) is repaired 2 HP and resupplied at the start of your turn, at a cost.',
     '- Air units and ships burn fuel every day and are lost when it runs out. A unit with no ammo falls back to its machine gun, if it has one.',
     '- Dealing and taking damage fills your power meter. Your CO power and super CO power are bought with it.',
+    '- In a team game you command only your own units and spend only your own funds. Team mates\' units are never targets and do not block your way, but you cannot stop on their tiles, and you cannot capture a team mate\'s property. When a player\'s HQ is captured, that player is out and all their properties go to whoever took it.',
+    '- In fog of war a team sees only around its own units and its own properties. A unit sees as far as its vision; woods and reefs hide what stands in them unless one of your units is next to them; Infantry and Mech see 3 further from a mountain; rain cuts sight by 1. A unit that runs into a hidden enemy stops there and its turn is over.',
   ].join('\n');
 }
 
@@ -39,7 +41,7 @@ const CO_SUMMARY: Record<string, string> = {
 
 export function buildSystemPrompt(config: AgentConfig, skillsText: string): string {
   const parts = [
-    'You are ' + config.name + ', a commanding officer playing a turn-based tactics game under Advance Wars By Web rules against one opponent. ' +
+    'You are ' + config.name + ', a commanding officer playing a turn-based tactics game under Advance Wars By Web rules. Each turn\'s briefing says who you are playing against and who, if anyone, is on your team. ' +
     'You play one turn at a time through the tools you are given. The rules are enforced for you: a tool call that is not legal returns the reason, and you can try something else.',
     'Every CO attacks and defends 10% better while either of their powers is active. ' + (CO_SUMMARY[config.co] ?? ''),
     'Each turn you receive the full board. Units are numbered with a #; use those numbers in tool calls. Coordinates are (x,y) with x counted from the left and y from the top, both from 0. Map symbols: ' + LEGEND + '.',

@@ -73,7 +73,7 @@ test('action tools change the game, and bad calls are refused with a reason', as
   };
   await refuse('move', { unit: 1, x: 9, y: 0 }, /off the map/);
   await refuse('move', { unit: 1, x: 2, y: 0 }, /already a unit/);
-  await refuse('move', { unit: 3, x: 4, y: 0 }, /enemy unit/);
+  await refuse('move', { unit: 3, x: 4, y: 0 }, /not your unit/);
   await refuse('capture', { unit: 1, x: 4, y: 0 }, /Only Infantry and Mech/);
   await refuse('attack', { unit: 2, x: 3, y: 0, target: 3 }, /2 tiles from/);
   await refuse('attack', { unit: 1, x: 4, y: 0, target: 2 }, /your own unit/);

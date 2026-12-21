@@ -44,9 +44,15 @@ Done:
 - Game reader, action sender and turn watcher (`npm run play`), built on the message format in
   [awbw-protocol.md](awbw-protocol.md). One page read per turn, spaced requests.
 
+- Games with more than two players, teams and fog of war: the rules engine handles turn order,
+  team mates, eliminations and vision, and live play handles moves stopped by hidden units.
+- Three agents have played the first day of a real four-player team game with fog.
+
 Still to do:
 
 - Play a full casual game unattended and fix what it turns up.
+- Wait for a turn by listening on the game socket instead of re-reading the game page.
+- Let team mates talk to each other. Today they share only what the board shows.
 - Keep passwords in the operating system's credential store instead of `.env`.
 - Joining password-protected games, and creating games.
 

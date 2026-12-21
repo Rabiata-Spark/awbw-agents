@@ -107,3 +107,18 @@ Where none of the above speaks, the skills give reasoning from the rules. This a
 The short background in the CO skill and at the top of each CO's skill is a paraphrase of
 well-known facts about the published games and their characters. It is there for flavour and
 plays no part in the strategy.
+
+## Fog of war and team rules (added December 2026)
+
+The fog section of the general CO skill and the rule list at the top of the Teammates skill were
+written when the harness first played a four-player team game with fog on AWBW.
+
+- **Rules** come from the AWBW game page's own script (how it works out vision, what blocks a
+  move, how a trapped move is reported) and from the unit data in `src/engine/awbw-data.json`.
+  The harness's own vision count matched the page's on the first position it read: 20 of 598
+  tiles in sight for the team.
+- **The advice under "What follows from them" is reasoning from those rules, not something
+  measured in games.** No fog game has been studied or played to the end yet. Treat it as a
+  starting point to test.
+- Still unverified: whether an ally's APC resupplies you, whether you repair on an ally's
+  property, and what happens to a routed teammate's properties.

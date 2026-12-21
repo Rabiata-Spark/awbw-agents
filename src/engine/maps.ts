@@ -29,6 +29,8 @@ export function finishMap(w: number, h: number, terrain: number[], owner: number
   const hq = [-1, -1];
   for (let i = 0; i < w * h; i++) {
     const o = owner[i]!;
+    // One entry per player, however many the map has.
+    for (let p = hq.length; p <= o; p++) hq[p] = -1;
     if (terrain[i] === T.HQ && o >= 0) hq[o] = i;
   }
   return { w, h, terrain, owner, nb, hq, name };

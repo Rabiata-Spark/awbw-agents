@@ -1,4 +1,6 @@
-// Game rules: AWBW-style standard play for two players, no fog, no CO effects yet.
+// Game rules: AWBW-style standard play for two or more players, with or without teams.
+// Fog of war is not simulated: the engine works on whatever units it is given, and visibleTo()
+// says which tiles a team can see.
 // Pure logic with no I/O, so the same code runs in Node, in the practice page and in the userscript.
 import { CAPTURE_MAX, T, TERRAIN, UNIT_LIMIT, UNITS, baseDamage, usesPrimary } from './data';
 import type { Weather } from './data';
@@ -33,7 +35,19 @@ export interface GameState {
   /** Player to move. */
   turn: number;
   day: number;
+  /**
+   * The team that has won, or null while the game goes on. When no teams are set, each player's
+   * team is their own number, so in a plain two-player game this is the winning player.
+   */
   winner: number | null;
+  /** The team each player is on. Team mates cannot attack each other, can pass through each other's units and share vision. */
+  team: number[];
+  /** Players still in the game. */
+  alive: boolean[];
+  /** Funds each income property pays its owner per day. */
+  fundsPerProperty: number;
+  /** Whether the game is played with fog of war. */
+  fog: boolean;
   /** Whether each player has ever had a unit (a player with none left after that loses). */
   hadUnits: boolean[];
   /** Unit types that may not be built in this game. */
@@ -86,23 +100,37 @@ export interface GameOptions {
   /** CO name per player; a missing or unknown name plays without CO effects. */
   cos?: (string | null)[];
   weather?: Weather;
+  /** The team of each player; left out, everyone plays for themselves. */
+  teams?: number[];
+  /** Funds per income property per day; 1000 unless set. */
+  fundsPerProperty?: number;
 }
 
-const coFields = (cos: (string | null | undefined)[] = [], weather: Weather = 'C') => ({
-  co: [coInfo(cos[0]), coInfo(cos[1])], power: ['N', 'N'] as PowerState[], meter: [0, 0], powerUses: [0, 0],
+const each = <V>(players: number, value: (p: number) => V): V[] => Array.from({ length: players }, (_, p) => value(p));
+
+const coFields = (players: number, cos: (string | null | undefined)[] = [], weather: Weather = 'C') => ({
+  co: each(players, p => coInfo(cos[p])), power: each(players, (): PowerState => 'N'), meter: each(players, () => 0), powerUses: each(players, () => 0),
   weather, baseWeather: weather, weatherBy: -1,
 });
 
+/** Whether two players are on the same team. */
+export const allied = (s: GameState, a: number, b: number): boolean => s.team[a] === s.team[b];
+/** Whether that player's team has won. */
+export const hasWon = (s: GameState, p: number): boolean => s.winner !== null && s.winner === s.team[p];
+
 export function newGame(map: GameMap, opts: GameOptions = {}): GameState {
-  const n = map.w * map.h;
+  const n = map.w * map.h, players = Math.max(2, ...map.owner.map(o => o + 1));
   const state: GameState = {
     map, w: map.w, h: map.h, terrain: map.terrain, nb: map.nb,
     owner: map.owner.slice(), capture: new Array<number>(n).fill(CAPTURE_MAX), units: new Array<Unit | null>(n).fill(null),
-    funds: [0, 0], turn: 0, day: 1, winner: null, hadUnits: [false, false], banned: null,
-    ...coFields(opts.cos, opts.weather),
+    funds: each(players, () => 0), turn: 0, day: 1, winner: null, hadUnits: each(players, () => false), banned: null,
+    team: opts.teams?.slice() ?? each(players, p => p), alive: each(players, () => true),
+    fundsPerProperty: opts.fundsPerProperty ?? 1000, fog: false,
+    ...coFields(players, opts.cos, opts.weather),
   };
-  // The player moving second starts with one infantry, the usual counter to first-turn advantage.
-  const base = state.terrain.findIndex((t, i) => t === T.BASE && state.owner[i] === 1);
+  // In a two-player game the player moving second starts with one infantry, the usual counter to
+  // first-turn advantage.
+  const base = players === 2 ? state.terrain.findIndex((t, i) => t === T.BASE && state.owner[i] === 1) : -1;
   if (base >= 0) {
     state.units[base] = { type: 0, owner: 1, hp: 100, fuel: UNITS[0].fuel, ammo: UNITS[0].ammo, moved: false };
     state.hadUnits[1] = true;
@@ -128,21 +156,27 @@ export function makeState(map: GameMap, o: {
   meter?: number[];
   powerUses?: number[];
   weather?: Weather;
+  teams?: number[];
+  alive?: boolean[];
+  fundsPerProperty?: number;
+  fog?: boolean;
 }): GameState {
-  const n = map.w * map.h;
+  const n = map.w * map.h, players = o.funds.length;
   const s: GameState = {
     map, w: map.w, h: map.h, terrain: map.terrain, nb: map.nb,
     owner: map.owner.slice(), capture: new Array<number>(n).fill(CAPTURE_MAX), units: new Array<Unit | null>(n).fill(null),
-    funds: o.funds.slice(), turn: o.turn, day: o.day, winner: null, hadUnits: [true, true], banned: o.banned ?? null,
-    ...coFields([], o.weather),
+    funds: o.funds.slice(), turn: o.turn, day: o.day, winner: null, hadUnits: each(players, () => true), banned: o.banned ?? null,
+    team: o.teams?.slice() ?? each(players, p => p), alive: o.alive?.slice() ?? each(players, () => true),
+    fundsPerProperty: o.fundsPerProperty ?? 1000, fog: !!o.fog,
+    ...coFields(players, [], o.weather),
   };
-  if (o.cos) s.co = [0, 1].map(p => { const c = o.cos![p]; return typeof c === 'object' && c ? c : coInfo(c); });
+  if (o.cos) s.co = each(players, p => { const c = o.cos![p]; return typeof c === 'object' && c ? c : coInfo(c); });
   if (o.power) s.power = o.power.slice();
   if (o.meter) s.meter = o.meter.slice();
   if (o.powerUses) s.powerUses = o.powerUses.slice();
   for (const u of o.units) s.units[u.at] = { type: u.type, owner: u.owner, hp: u.hp, fuel: u.fuel, ammo: u.ammo ?? UNITS[u.type].ammo, moved: !!u.moved };
   // A player who has not fielded a unit yet (day 1, nothing built) is not routed for having none.
-  s.hadUnits = [0, 1].map(p => o.day > 1 || o.units.some(u => u.owner === p));
+  s.hadUnits = each(players, p => o.day > 1 || o.units.some(u => u.owner === p));
   for (const k in o.captures) s.capture[Number(k)] = o.captures[Number(k)]!;
   return s;
 }
@@ -150,7 +184,7 @@ export function makeState(map: GameMap, o: {
 export function clone(s: GameState): GameState {
   return {
     ...s,
-    owner: s.owner.slice(), capture: s.capture.slice(), funds: s.funds.slice(), hadUnits: s.hadUnits.slice(),
+    owner: s.owner.slice(), capture: s.capture.slice(), funds: s.funds.slice(), hadUnits: s.hadUnits.slice(), alive: s.alive.slice(),
     power: s.power.slice(), meter: s.meter.slice(), powerUses: s.powerUses.slice(),
     units: s.units.map(u => (u ? { ...u } : null)),
   };
@@ -202,7 +236,7 @@ export function chargeForDamage(s: GameState, loser: number, dealer: number, uni
 export function income(s: GameState, p: number): number {
   let c = 0;
   for (let i = 0; i < s.owner.length; i++) if (s.owner[i] === p && TERRAIN[s.terrain[i]].income) c++;
-  return c * 1000;
+  return c * s.fundsPerProperty;
 }
 
 export function countUnits(s: GameState, p: number): number {
@@ -213,7 +247,7 @@ export function countUnits(s: GameState, p: number): number {
 
 /**
  * Tiles the unit at idx can get to this turn: move cost per tile, -1 if unreachable. Reachable
- * tiles may hold a friendly unit (pass-through only); check before stopping there.
+ * tiles may hold a unit of its own team (pass-through only); check before stopping there.
  * Pass an array as prevOut to also get each tile's predecessor (see pathTo).
  */
 export function reach(s: GameState, idx: number, prevOut?: number[]): Int16Array {
@@ -233,7 +267,7 @@ export function reach(s: GameState, idx: number, prevOut?: number[]): Int16Array
         const tc = TERRAIN[s.terrain[j]].costIn[w][U.mt];
         if (!tc) continue;
         const o = s.units[j];
-        if (o && o.owner !== u.owner) continue;
+        if (o && !allied(s, o.owner, u.owner)) continue;
         const nc = c + tc;
         if (nc > mp) continue;
         if (cost[j] === -1 || nc < cost[j]) {
@@ -270,7 +304,7 @@ export function pathCost(s: GameState, path: number[]): number | null {
     if (!s.nb[path[k - 1]].includes(j)) return null;
     const tc = TERRAIN[s.terrain[j]].costIn[w][U.mt];
     const o = s.units[j];
-    if (!tc || (o && o.owner !== u.owner)) return null;
+    if (!tc || (o && !allied(s, o.owner, u.owner))) return null;
     total += tc;
   }
   return total <= movePoints(s, u) ? total : null;
@@ -315,7 +349,7 @@ export function targetsFrom(s: GameState, type: number, owner: number, from: num
   const [lo, hi] = rangeOf(s, type, owner), out: number[] = [];
   for (let i = 0; i < s.units.length; i++) {
     const e = s.units[i];
-    if (!e || e.owner === owner || !baseDamage(type, e.type, ammo)) continue;
+    if (!e || allied(s, e.owner, owner) || !baseDamage(type, e.type, ammo)) continue;
     const d = dist(s, from, i);
     if (d >= lo && d <= hi) out.push(i);
   }
@@ -323,7 +357,8 @@ export function targetsFrom(s: GameState, type: number, owner: number, from: num
 }
 
 export function canCapture(s: GameState, unit: Unit, idx: number): boolean {
-  return !!UNITS[unit.type].capture && !!TERRAIN[s.terrain[idx]].prop && s.owner[idx] !== unit.owner;
+  const owner = s.owner[idx];
+  return !!UNITS[unit.type].capture && !!TERRAIN[s.terrain[idx]].prop && (owner < 0 || !allied(s, owner, unit.owner));
 }
 
 /** Unit types the player to move can build on tile idx right now (ignoring funds). */
@@ -343,14 +378,66 @@ export function removeUnit(s: GameState, idx: number): void {
   s.capture[idx] = CAPTURE_MAX;
 }
 
+/**
+ * Takes a player out of the game. Their units go; their properties pass to `heir` (the player
+ * who took their HQ) or turn neutral. The game ends once only one team is left.
+ */
+function eliminate(s: GameState, p: number, heir: number): void {
+  s.alive[p] = false;
+  for (let i = 0; i < s.units.length; i++) {
+    if (s.units[i]?.owner === p) removeUnit(s, i);
+    if (s.owner[i] === p) { s.owner[i] = heir; s.capture[i] = CAPTURE_MAX; }
+  }
+  const left = new Set(s.team.filter((_, q) => s.alive[q]));
+  if (left.size === 1) s.winner = [...left][0];
+}
+
 function checkRout(s: GameState, events: string[]): void {
-  if (s.winner !== null) return;
-  for (let p = 0; p < 2; p++) {
-    if (s.hadUnits[p] && countUnits(s, p) === 0) {
-      s.winner = 1 - p;
+  for (let p = 0; p < s.alive.length && s.winner === null; p++) {
+    if (s.alive[p] && s.hadUnits[p] && countUnits(s, p) === 0) {
       events.push('Player ' + (p + 1) + ' has no units left.');
+      eliminate(s, p, -1);
     }
   }
+}
+
+/** Passes the turn to the next player still in the game. A new day starts when the order wraps round. */
+function nextTurn(s: GameState, events: string[]): void {
+  do {
+    do {
+      s.turn = (s.turn + 1) % s.alive.length;
+      if (s.turn === 0) s.day++;
+    } while (!s.alive[s.turn]);
+    startTurn(s, events);
+    // A player whose last unit ran out of fuel as their turn began is out, and play moves on.
+  } while (s.winner === null && !s.alive[s.turn]);
+}
+
+/**
+ * The tiles a team can see in fog: around each of its units as far as the unit's vision, and its
+ * own properties. Woods and reefs hide what is in them unless a unit is next to them. Infantry
+ * and Mech see 3 further from a mountain, and rain shortens everyone's sight by 1.
+ */
+export function visibleTo(s: GameState, team: number): boolean[] {
+  const seen = new Array<boolean>(s.w * s.h).fill(false);
+  for (let i = 0; i < seen.length; i++) {
+    if (s.owner[i] >= 0 && s.team[s.owner[i]] === team) seen[i] = true;
+    const u = s.units[i];
+    if (!u || s.team[u.owner] !== team) continue;
+    const U = UNITS[u.type];
+    let range = U.vision + (U.capture && s.terrain[i] === T.MOUNTAIN ? 3 : 0);
+    if (s.weather === 'R') range = Math.max(1, range - 1);
+    const x0 = i % s.w, y0 = (i / s.w) | 0;
+    for (let y = Math.max(0, y0 - range); y <= Math.min(s.h - 1, y0 + range); y++) {
+      const span = range - Math.abs(y - y0);
+      for (let x = Math.max(0, x0 - span); x <= Math.min(s.w - 1, x0 + span); x++) {
+        const t = y * s.w + x, d = Math.abs(x - x0) + Math.abs(y - y0);
+        if (d > 1 && (s.terrain[t] === T.WOOD || s.terrain[t] === T.REEF)) continue;
+        seen[t] = true;
+      }
+    }
+  }
+  return seen;
 }
 
 function startTurn(s: GameState, events: string[]): void {
@@ -395,9 +482,7 @@ export function applyAction(s: GameState, a: Action, rng: Rng = Math.random): Ac
   const me = s.turn;
 
   if (a.type === 'end') {
-    s.turn = 1 - me;
-    if (s.turn === 0) s.day++;
-    startTurn(s, events);
+    nextTurn(s, events);
     return { ok: true, events };
   }
 
@@ -415,7 +500,7 @@ export function applyAction(s: GameState, a: Action, rng: Rng = Math.random): Ac
   if (a.type === 'power') {
     if (!s.co[me].modelled) return fail('That CO is not modelled.');
     if (!canUsePower(s, a.kind)) return fail('The power is not ready.');
-    const co = s.co[me], foe = 1 - me, sup = a.kind === 'scop';
+    const co = s.co[me], sup = a.kind === 'scop';
     // The CO power spends its own cost; the super power empties the meter.
     s.meter[me] = sup ? 0 : s.meter[me] - powerPrice(s, me, 'cop');
     s.powerUses[me]++;
@@ -423,7 +508,7 @@ export function applyAction(s: GameState, a: Action, rng: Rng = Math.random): Ac
     if (co.name === 'Andy') {
       for (const x of s.units) if (x && x.owner === me) x.hp = Math.min(100, x.hp + (sup ? 50 : 20));
     } else if (co.name === 'Olaf') {
-      if (sup) for (const x of s.units) if (x && x.owner === foe) x.hp = Math.max(1, x.hp - 20);
+      if (sup) for (const x of s.units) if (x && !allied(s, x.owner, me)) x.hp = Math.max(1, x.hp - 20);
       if (s.weatherBy < 0) s.baseWeather = s.weather;
       s.weather = 'S'; s.weatherBy = me;
     }
@@ -463,10 +548,16 @@ export function applyAction(s: GameState, a: Action, rng: Rng = Math.random): Ac
     s.capture[a.to] -= dispHp(u);
     const terr = TERRAIN[s.terrain[a.to]];
     if (s.capture[a.to] <= 0) {
+      const loser = s.owner[a.to];
       s.capture[a.to] = CAPTURE_MAX;
       s.owner[a.to] = me;
       events.push(who + ' captures the ' + terr.name + ' at ' + xy(s, a.to) + '.');
-      if (s.terrain[a.to] === T.HQ) { s.winner = me; events.push('HQ captured.'); }
+      if (s.terrain[a.to] === T.HQ) {
+        // Taking an HQ puts its owner out of the game and hands their properties to the captor.
+        events.push('HQ captured.' + (loser >= 0 && s.alive.length > 2 ? ' Player ' + (loser + 1) + ' is out of the game.' : ''));
+        if (loser >= 0) eliminate(s, loser, me);
+        else s.winner = s.team[me];
+      }
     } else {
       events.push(who + ' is capturing the ' + terr.name + ' at ' + xy(s, a.to) + ' (' + s.capture[a.to] + ' left).');
     }
@@ -492,6 +583,8 @@ export function applyAction(s: GameState, a: Action, rng: Rng = Math.random): Ac
     }
     events.push(line + '.');
     checkRout(s, events);
+    // Losing its last unit in its own attack puts the mover out; play passes on.
+    if (s.winner === null && !s.alive[me]) nextTurn(s, events);
   } else if (a.to !== a.from) {
     events.push(who + ' moves to ' + xy(s, a.to) + '.');
   }

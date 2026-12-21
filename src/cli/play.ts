@@ -12,6 +12,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { AwbwClient } from '../awbw';
+import { hasWon } from '../engine';
 import { createAgent, createProvider, loadAgentConfig, playTurn } from '../agent';
 import type { Usage } from '../agent';
 import { LiveSession } from '../agent/live';
@@ -85,12 +86,13 @@ let waiting = false;
 for (;;) {
   const s = session.state;
   if (session.ended || s.winner !== null) {
-    console.log(stamp() + ' The game is over' + (s.winner === null ? '.' : s.winner === session.me ? ': ' + config.name + ' won.' : ': ' + config.name + ' lost.'));
+    console.log(stamp() + ' The game is over' + (s.winner === null ? '.' : hasWon(s, session.me) ? ': ' + config.name + '\'s side won.' : ': ' + config.name + '\'s side lost.'));
     break;
   }
   if (s.turn !== session.me) {
-    if (once) { console.log(stamp() + ' It is the other player\'s turn (day ' + s.day + ').'); break; }
-    if (!waiting) console.log(stamp() + ' Waiting for the other player (day ' + s.day + ')…');
+    if (once) { console.log(stamp() + ' It is player ' + (s.turn + 1) + '\'s turn (day ' + s.day + ').'); break; }
+    if (!s.alive[session.me]) { console.log(stamp() + ' ' + config.name + ' is out of the game.'); break; }
+    if (!waiting) console.log(stamp() + ' Waiting for player ' + (s.turn + 1) + ' (day ' + s.day + ')…');
     waiting = true;
     await sleep(pollMs);
     await session.refresh().catch(e => console.error(stamp() + ' Could not read the game: ' + (e instanceof Error ? e.message : e)));

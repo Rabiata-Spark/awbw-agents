@@ -6,7 +6,7 @@
 import { UNITS } from '../engine';
 import type { PageBuilding, PageData, PageUnit } from './position';
 
-export type PlayerRow = [id: number | string, order: number, funds: number | string, eliminated?: string];
+export type PlayerRow = [id: number | string, order: number, funds: number | string, eliminated?: string, team?: string, income?: number | string];
 /** A player's CO, in the page's own units: name, meter, power on, current COP and SCOP cost, base COP and SCOP cost. */
 export type CoRow = [name: string, meter: number, on: string, copCost: number, scopCost: number, baseCopCost: number, baseScopCost: number];
 
@@ -25,6 +25,8 @@ export interface Snapshot {
   co?: Record<string, CoRow>;
   /** Weather code: 'C', 'R' or 'S'. */
   weather?: string;
+  /** 'Y' in a fog of war game. */
+  fog?: string;
   pl: PlayerRow[];
   /** Unit name -> AWBW unit type id; defaults to AWBW_UNIT_TYPE_IDS. */
   gen?: Record<string, number>;
@@ -59,14 +61,14 @@ export const AWBW_UNIT_TYPE_IDS: Readonly<Record<string, number>> = Object.fromE
 
 const UNIT_ROWS = "Object.values(unitsInfo).map(u=>[u.units_id,u.units_players_id,u.units_name,u.units_x,u.units_y,u.units_hit_points,u.units_fuel,u.units_moved,u.units_carried,u.units_ammo].join(';'))";
 const BUILDING_ROW = "[b.buildings_x,b.buildings_y,b.terrain_name,b.buildings_players_id||0,b.buildings_capture,b.buildings_id].join(';')";
-const PLAYER_ROWS = 'Object.values(playersInfo).map(p=>[p.players_id,p.players_order,p.players_funds,p.players_eliminated])';
+const PLAYER_ROWS = 'Object.values(playersInfo).map(p=>[p.players_id,p.players_order,p.players_funds,p.players_eliminated,p.players_team,p.players_income])';
 const CO_ROWS = 'Object.fromEntries(Object.values(playersInfo).map(p=>[p.players_id,[p.co_name,+p.players_co_power,p.players_co_power_on,+p.players_co_max_power,+p.players_co_max_spower,+p.co_max_power,+p.co_max_spower]]))';
 
 /** Evaluate on a game page: returns a Snapshot as a JSON string. */
 export const DUMP_SNAPSHOT_JS =
   "(()=>{const names=[];const ni=n=>{let i=names.indexOf(n);if(i<0){i=names.length;names.push(n)}return i};let grid='';" +
   "for(let y=0;y<maxY;y++){const row=[];for(let x=0;x<maxX;x++){const b=buildingsInfo[x]&&buildingsInfo[x][y],t=terrainInfo[x]&&terrainInfo[x][y];row.push(b?'b':(t?ni(t.terrain_name):'_'))}grid+=row.join(' ')+'|'}" +
-  'return JSON.stringify({maxX,maxY,gameDay:+gameDay,currentTurn,viewerPId,playerKeys,ban:banUnits,lab:typeof labUnits==="undefined"?null:labUnits,weather:gameWeather.code,co:' + CO_ROWS + ',pl:' + PLAYER_ROWS +
+  'return JSON.stringify({maxX,maxY,gameDay:+gameDay,currentTurn,viewerPId,playerKeys,fog:gameFog,ban:banUnits,lab:typeof labUnits==="undefined"?null:labUnits,weather:gameWeather.code,co:' + CO_ROWS + ',pl:' + PLAYER_ROWS +
   ',gen:Object.fromEntries(Object.values(genericUnits).map(g=>[g.units_name,g.units_id])),names,grid,' +
   'bl:Object.values(buildingsInfo).flatMap(c=>Object.values(c)).map(b=>' + BUILDING_ROW + '),ul:' + UNIT_ROWS + '})})()';
 
@@ -94,11 +96,14 @@ export function mergeDyn(base: Snapshot, dyn: DynSnapshot): Snapshot {
 export function expandSnapshot(snap: Snapshot): PageData {
   const page: PageData = {
     maxX: snap.maxX, maxY: snap.maxY, playerKeys: snap.playerKeys, currentTurn: snap.currentTurn,
-    gameDay: snap.gameDay, gameFog: 'N', banUnits: snap.ban ?? [], labUnits: snap.lab ?? null,
+    gameDay: snap.gameDay, gameFog: snap.fog === 'Y' ? 'Y' : 'N', banUnits: snap.ban ?? [], labUnits: snap.lab ?? null,
     playersInfo: {}, unitsInfo: {}, buildingsInfo: {}, terrainInfo: {}, genericUnits: {},
   };
-  for (const [id, order, funds] of snap.pl) {
+  for (const [id, order, funds, eliminated, team, income] of snap.pl) {
     const player: PageData['playersInfo'][string] = { players_order: order, players_funds: funds };
+    if (eliminated) player.players_eliminated = eliminated;
+    if (team) player.players_team = team;
+    if (income !== undefined && income !== null) player.players_income = income;
     const co = snap.co?.[id];
     if (co) {
       [player.co_name, player.players_co_power, player.players_co_power_on, player.players_co_max_power,

@@ -2,7 +2,7 @@
 // make a bad call but never an illegal move: it gets the reason back as text and can try again.
 import {
   CAPTURE_MAX, TERRAIN, UNIT, UNITS,
-  baseDamage, buildOptions, calcDamage, canCapture, canUsePower, dispHp, dist, isIndirect, rangeOf, reach, targetsFrom,
+  allied, baseDamage, buildOptions, calcDamage, canCapture, canUsePower, dispHp, dist, isIndirect, rangeOf, reach, targetsFrom,
 } from '../engine';
 import type { Action, GameState, Unit } from '../engine';
 import type { GameSession as Session } from './session';
@@ -64,7 +64,7 @@ function describeOptions(session: Session, me: number, id: number): ToolOutcome 
   const s = session.state, from = session.tileOf(id);
   const u = from === undefined ? null : s.units[from];
   if (!u || from === undefined) return fail('There is no unit #' + id + '.');
-  if (u.owner !== me) return fail('#' + id + ' is an enemy unit.');
+  if (u.owner !== me) return fail('#' + id + ' is not your unit.');
   const U = UNITS[u.type], hp = dispHp(u);
   const lines = ['#' + id + ' ' + U.name + ' at ' + at(s, from) + ', hp ' + hp + ', fuel ' + u.fuel + (U.ammo ? ', ammo ' + u.ammo : '') + '.'];
   if (u.moved) return { text: lines[0] + ' It has already acted this turn.' };
@@ -171,7 +171,7 @@ export async function runTool(session: Session, me: number, name: string, input:
     const from = session.tileOf(id);
     const u = from === undefined ? null : s.units[from];
     if (!u || from === undefined) return fail('There is no unit #' + id + '.');
-    if (u.owner !== me) return fail('#' + id + ' is an enemy unit.');
+    if (u.owner !== me) return fail('#' + id + ' is not your unit' + (allied(s, u.owner, me) ? ': it belongs to your team mate, who commands it.' : '.'));
     if (u.moved) return fail('#' + id + ' has already acted this turn.');
     if (x < 0 || y < 0 || x >= s.w || y >= s.h) return fail('(' + x + ',' + y + ') is off the map.');
     const to = y * s.w + x, who = '#' + id + ' ' + UNITS[u.type].name;
@@ -179,11 +179,12 @@ export async function runTool(session: Session, me: number, name: string, input:
     if (reach(s, from)[to] < 0) return fail(who + ' cannot reach ' + at(s, to) + ' this turn. Call unit_options to see where it can go.');
 
     if (name === 'move') {
-      return done({ type: 'unit', from, to, act: 'wait' }, () => who + (to === from ? ' stays at ' : ' moved to ') + at(s, to) + '.');
+      // In fog a move can be cut short by a unit nobody saw; then the session's own account is the true one.
+      return done({ type: 'unit', from, to, act: 'wait' }, events => events.find(e => e.includes('hidden enemy')) ?? who + (to === from ? ' stays at ' : ' moved to ') + at(s, to) + '.');
     }
     if (name === 'capture') {
       if (!UNITS[u.type].capture) return fail('Only Infantry and Mech can capture.');
-      if (!canCapture(s, u, to)) return fail('There is nothing to capture at ' + at(s, to) + '.');
+      if (!canCapture(s, u, to)) return fail('There is nothing to capture at ' + at(s, to) + (s.owner[to] >= 0 && s.owner[to] !== me && allied(s, s.owner[to], me) ? ': that property is your team mate\'s.' : '.'));
       return done({ type: 'unit', from, to, act: 'capture' }, events => events.join(' '));
     }
     const targetId = int(input, 'target');
@@ -191,6 +192,7 @@ export async function runTool(session: Session, me: number, name: string, input:
     const e = target === undefined ? null : s.units[target];
     if (!e || target === undefined) return fail('There is no unit #' + String(input.target) + '.');
     if (e.owner === me) return fail('#' + targetId + ' is your own unit.');
+    if (allied(s, e.owner, me)) return fail('#' + targetId + ' belongs to your team mate.');
     if (isIndirect(u.type) && to !== from) return fail(who + ' is an indirect unit: it cannot move and attack in the same turn.');
     if (!baseDamage(u.type, e.type, u.ammo)) return fail(who + ' cannot damage a ' + UNITS[e.type].name + (UNITS[u.type].ammo && !u.ammo ? ' (it is out of ammo)' : '') + '.');
     if (!targetsFrom(s, u.type, me, to, u.ammo).includes(target)) {

@@ -6,13 +6,13 @@
 // It is how the rules are verified, and it is the regression test for every rules change.
 import {
   CAPTURE_MAX, TERRAIN, UNIT, UNITS,
-  applyAction, baseDamage, calcDamage, chargeForDamage, dispHp, dist, isIndirect, newGame, pathCost, pathTo, powerPrice, removeUnit,
+  applyAction, baseDamage, calcDamage, chargeForDamage, dispHp, dist, income, isIndirect, newGame, pathCost, pathTo, powerPrice, removeUnit,
   targetsFrom, usesPrimary, xy,
 } from '../engine';
 import type { Action, GameMap, GameOptions, GameState, Rng, Unit, Weather } from '../engine';
 import { readPosition } from './position';
 import { expandSnapshot } from './snapshot';
-import type { CoRow, Snapshot } from './snapshot';
+import type { CoRow, PlayerRow, Snapshot } from './snapshot';
 
 /**
  * One recorded action and its result. Tiles are indexes (y * width + x); units and players are
@@ -241,13 +241,16 @@ export function snapshotFromState(s: GameState, unitIds: Map<number, number>): S
   });
   // Power values are written the way the page holds them: funds of damage times ten.
   const co: Record<string, CoRow> = {};
-  for (const p of [0, 1]) {
+  const everyone = s.funds.map((_, p) => p);
+  for (const p of everyone) {
     const c = s.co[p];
     co[p + 1] = [c.name, s.meter[p] * 10, s.power[p], powerPrice(s, p, 'cop') * 10, powerPrice(s, p, 'scop') * 10, c.copStars * 90000, c.scopStars * 90000];
   }
   return {
-    maxX: s.w, maxY: s.h, gameDay: s.day, currentTurn: s.turn + 1, playerKeys: [1, 2], co, weather: s.weather,
-    pl: [[1, 1, s.funds[0]], [2, 2, s.funds[1]]], names, grid: rows.join('|') + '|', bl, ul,
+    maxX: s.w, maxY: s.h, gameDay: s.day, currentTurn: s.turn + 1, playerKeys: everyone.map(p => p + 1), co, weather: s.weather,
+    fog: s.fog ? 'Y' : 'N',
+    pl: everyone.map((p): PlayerRow => [p + 1, p + 1, s.funds[p], s.alive[p] ? 'N' : 'Y', String.fromCharCode(65 + s.team[p]), income(s, p)]),
+    names, grid: rows.join('|') + '|', bl, ul,
   };
 }
 

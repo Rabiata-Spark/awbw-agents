@@ -221,10 +221,49 @@ Order matters, because a unit that has moved can open or close the way for anoth
 - Saving for a Neotank while the enemy builds three tanks.
 - A CO power fired because it was ready, not because the turn needed it.
 
+## Fog of war
+
+In a fog game you see only what your own side sees. Everything above still applies, but
+information becomes something you buy and deny.
+
+What the rules are:
+
+- A unit sees as far as its vision, counted in tiles the way movement is. Vision by unit:
+  Recon 5, Missile 5, Sub 5, Stealth 4, Carrier 4, Piperunner 4, Tank 3, B-Copter 3, Cruiser 3,
+  Infantry 2, Mech 2, Anti-Air 2, Fighter 2, Bomber 2, T-Copter 2, Battleship 2, and 1 for
+  Md.Tank, Neotank, Mega Tank, Artillery, Rocket, APC, Lander and Black Boat.
+- **Woods and reefs hide whatever stands in them** unless one of your units is right next to them.
+- Infantry and Mech see 3 tiles further from a mountain. Rain cuts everyone's sight by 1.
+- You always see your own properties' tiles. Enemy properties you have never seen look neutral,
+  and you cannot see enemy funds.
+- **A move that runs into a hidden enemy stops there**, next to it, and that unit's turn is over.
+  It does not get to attack or capture.
+- You can only attack what you can see. An indirect unit needs something else to spot for it.
+
+What follows from them:
+
+- **Spot before you move.** Move the unit with the longest sight first, then the rest. A Recon
+  that looks down a road first saves a tank from being stopped in the open.
+- **Expensive units see badly.** A Md.Tank or an Artillery sees one tile. Never send one ahead of
+  its scouts, and keep an Infantry or Recon beside every indirect so it has targets.
+- **Walk the long way round woods you have not checked.** A cheap unit sitting in a wood stops a
+  whole column, and you only find out by losing a unit's turn.
+- **Hide your own.** A unit in a wood cannot be seen, or shot by indirects, until the enemy walks
+  up to it. Woods on the enemy's road are where your Artillery cover and your ambushers belong.
+- An empty map is not a safe map. If you have not looked at a tile this turn, assume it may be
+  occupied when the unit you are moving matters.
+- Count what the enemy must own. You cannot see their properties or funds, but you know the map:
+  income is properties times the game's funds setting, and it tells you what they can build.
+- Recon stops being a throwaway unit. One or two, kept alive behind the front, are worth more
+  than their 4000.
+
 ## AWBW rules worth remembering
 
 - Standard games: 2 players, clear weather, no fog, powers on, 0 starting funds, 1000 a turn per
-  city, base, airport, port and HQ. Com towers and labs pay nothing.
+  city, base, airport, port and HQ. Com towers and labs pay nothing. A game can set the funds per
+  property higher; your income line each turn shows what this game pays. With several times the
+  usual funds, every base, airport and port can build every turn, and the unit limit of 50 and
+  the number of build sites matter more than money.
 - A unit on your own property of the right kind is repaired exactly 2 HP at the start of your turn,
   for a tenth of its cost per HP, and resupplied.
 - A capture removes points equal to the capturing unit's HP from 20. It resets if the unit moves

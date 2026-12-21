@@ -122,6 +122,14 @@ npm run play -- agents/max.json --game 1783000 --once    # play one turn and sto
 - `--join` works for games without a password. For a private game, join from a browser signed in
   to the bot account, choosing the CO the agent is set up to play.
 
-Signing in, the bot-label check and reading a game have been run against AWBW. Sending moves
-this way is tested against a stand-in server that speaks AWBW's messages; the first real game is
-the test of the rest.
+- **Games it can play:** two or more players, with or without teams, with or without fog, any
+  funds setting, clear or random weather. In a team game give the agent the `teammates` skill.
+- **In fog** it knows only what AWBW shows the account: the units its team can see. When a move
+  is stopped by a hidden unit, or brings new enemies into view, it reads the game page again
+  rather than guess.
+
+What has been run against AWBW itself: signing in, the bot-label check, joining a game, and the
+first day of a four-player team game with fog, in which three agents each built their opening
+units and ended their turn with no call refused. Moving, capturing and attacking on the real
+site have so far only been sent by the built-in bot through the userscript; through this client
+they are tested against a stand-in server that speaks AWBW's messages, including fog.

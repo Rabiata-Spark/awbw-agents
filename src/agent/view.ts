@@ -1,5 +1,5 @@
 // The board as text, for a model to read.
-import { CAPTURE_MAX, T, TERRAIN, UNITS, canUsePower, dispHp, income, powerPrice } from '../engine';
+import { CAPTURE_MAX, T, TERRAIN, UNITS, allied, canUsePower, dispHp, income, powerPrice, visibleTo } from '../engine';
 import type { GameState } from '../engine';
 import type { GameSession as Session } from './session';
 
@@ -43,9 +43,9 @@ function meter(s: GameState, p: number): string {
   return ', power meter ' + (s.meter[p] / star).toFixed(1) + ' of ' + co.scopStars + ' stars (CO power at ' + co.copStars + ')' + active;
 }
 
-function unitLine(session: Session, tile: number, mine: boolean): string {
+function unitLine(session: Session, tile: number, mine: boolean, owner = ''): string {
   const s = session.state, u = s.units[tile]!, U = UNITS[u.type];
-  let line = '  #' + session.idAt(tile) + ' ' + U.name + ' ' + at(s, tile) + ' hp ' + dispHp(u);
+  let line = '  #' + session.idAt(tile) + ' ' + U.name + ' ' + at(s, tile) + ' hp ' + dispHp(u) + owner;
   if (mine) {
     line += ' fuel ' + u.fuel + (U.ammo ? ' ammo ' + u.ammo : '');
     line += u.moved ? ' - done' : ' - ready';
@@ -54,15 +54,38 @@ function unitLine(session: Session, tile: number, mine: boolean): string {
   return line;
 }
 
+/** How a player is named to the model: "player 3 (Max)". */
+export function playerName(s: GameState, p: number): string {
+  return 'player ' + (p + 1) + (s.co[p].name !== 'None' ? ' (' + s.co[p].name + ')' : '');
+}
+
 /** Everything a player can see, written for `me`. */
 export function describeBoard(session: Session, me: number): string {
-  const s = session.state, foe = 1 - me;
+  const s = session.state;
+  const others = s.funds.map((_, p) => p).filter(p => p !== me);
+  const mates = others.filter(p => allied(s, p, me)), foes = others.filter(p => !allied(s, p, me));
+  const duel = others.length === 1;
   const out: string[] = [];
-  out.push('Day ' + s.day + '. You are player ' + (me + 1) + (s.co[me].modelled ? ', playing ' + s.co[me].name : '') + '. Weather: ' + WEATHER[s.weather] + '.');
+  out.push('Day ' + s.day + '. You are player ' + (me + 1) + (duel ? '' : ' of ' + s.funds.length) + (s.co[me].modelled ? ', playing ' + s.co[me].name : '') + '. Weather: ' + WEATHER[s.weather] + '.');
+  if (!duel) {
+    out.push('Turn order: ' + s.funds.map((_, p) => (p === me ? 'you' : playerName(s, p)) + (s.alive[p] ? '' : ' [out]')).join(', ') + '.');
+    out.push(mates.length
+      ? 'Your team: you and ' + mates.map(p => playerName(s, p)).join(', ') + '. Enemies: ' + foes.map(p => playerName(s, p)).join(', ') + '.'
+      : 'Every other player is your enemy.');
+  }
+  if (s.fog) {
+    out.push('Fog of war is on. Only enemy units your team can see are listed, enemy properties nobody on your team has seen show as neutral, ' +
+      'and enemy funds are hidden. Enemy units may be anywhere out of sight; a move is stopped short if it runs into one.');
+  }
   out.push('You: funds ' + s.funds[me] + ' (income ' + income(s, me) + ' a turn)' + meter(s, me) + '.');
   const powers = (['cop', 'scop'] as const).filter(k => s.turn === me && canUsePower(s, k));
   if (powers.length) out.push('Ready to use: ' + powers.map(k => (k === 'cop' ? 'CO power' : 'super CO power')).join(' and ') + '.');
-  out.push('Enemy' + (s.co[foe].name !== 'None' ? ' (' + s.co[foe].name + ')' : '') + ': funds ' + s.funds[foe] + ' (income ' + income(s, foe) + ' a turn)' + meter(s, foe) + '.');
+  for (const p of others) {
+    const role = duel ? 'Enemy' + (s.co[p].name !== 'None' ? ' (' + s.co[p].name + ')' : '') : (allied(s, p, me) ? 'Team mate ' : 'Enemy ') + playerName(s, p);
+    if (!s.alive[p]) { out.push(role + ': out of the game.'); continue; }
+    const money = s.fog && !allied(s, p, me) ? 'funds hidden' : 'funds ' + s.funds[p] + ' (income ' + income(s, p) + ' a turn)';
+    out.push(role + ': ' + money + meter(s, p) + '.');
+  }
 
   out.push('', 'Map, ' + s.w + ' wide by ' + s.h + ' tall. x runs left to right from 0, y top to bottom from 0.');
   const pad = String(s.h - 1).length;
@@ -73,19 +96,39 @@ export function describeBoard(session: Session, me: number): string {
     for (let x = 0; x < s.w; x++) row += TERRAIN_CHAR[s.terrain[y * s.w + x]] ?? '?';
     out.push('y=' + String(y).padStart(pad) + '  ' + row);
   }
+  if (s.fog) {
+    const seen = visibleTo(s, s.team[me]), hidden: number[] = [];
+    seen.forEach((v, t) => { if (!v) hidden.push(t); });
+    out.push('', hidden.length
+      ? 'Your team cannot see ' + hidden.length + ' of ' + seen.length + ' tiles. In sight: ' + (tileRanges(s, seen.flatMap((v, t) => (v ? [t] : []))) || 'nothing')
+      : 'Your team can see the whole map.');
+  }
 
-  const props: Record<string, string[]> = { mine: [], theirs: [], neutral: [] };
+  const label = (i: number) => TERRAIN[s.terrain[i]].name + ' ' + at(s, i);
+  const mineP: string[] = [], neutral: string[] = [];
+  const held = new Map<number, string[]>(others.map(p => [p, []]));
   for (let i = 0; i < s.owner.length; i++) {
     if (!TERRAIN[s.terrain[i]].prop) continue;
-    props[s.owner[i] === me ? 'mine' : s.owner[i] === foe ? 'theirs' : 'neutral'].push(TERRAIN[s.terrain[i]].name + ' ' + at(s, i));
+    const o = s.owner[i];
+    (o === me ? mineP : o < 0 ? neutral : held.get(o)!).push(label(i));
   }
-  out.push('', 'Your properties (' + props.mine.length + '): ' + (props.mine.join(', ') || 'none'));
-  out.push('Enemy properties (' + props.theirs.length + '): ' + (props.theirs.join(', ') || 'none'));
-  out.push('Neutral properties (' + props.neutral.length + '): ' + (props.neutral.join(', ') || 'none'));
+  out.push('', 'Your properties (' + mineP.length + '): ' + (mineP.join(', ') || 'none'));
+  for (const p of others) {
+    const list = held.get(p)!;
+    const title = duel ? 'Enemy properties' : (allied(s, p, me) ? 'Team mate ' : 'Enemy ') + playerName(s, p) + '\'s properties';
+    if (duel || list.length || s.alive[p]) out.push(title + ' (' + list.length + (s.fog && !allied(s, p, me) ? ' seen' : '') + '): ' + (list.join(', ') || 'none'));
+  }
+  out.push('Neutral properties (' + neutral.length + '): ' + (neutral.join(', ') || 'none'));
 
-  const mine: string[] = [], theirs: string[] = [];
-  s.units.forEach((u, tile) => { if (u) (u.owner === me ? mine : theirs).push(unitLine(session, tile, u.owner === me)); });
+  const mine: string[] = [], friends: string[] = [], theirs: string[] = [];
+  s.units.forEach((u, tile) => {
+    if (!u) return;
+    if (u.owner === me) mine.push(unitLine(session, tile, true));
+    else if (allied(s, u.owner, me)) friends.push(unitLine(session, tile, false, ', ' + playerName(s, u.owner)));
+    else theirs.push(unitLine(session, tile, false, duel ? '' : ', ' + playerName(s, u.owner)));
+  });
   out.push('', 'Your units (' + mine.length + '):', ...(mine.length ? mine : ['  none']));
-  out.push('Enemy units (' + theirs.length + '):', ...(theirs.length ? theirs : ['  none']));
+  if (mates.length) out.push('Team mates\' units (' + friends.length + '), which you cannot command, attack or stop on, but can pass through:', ...(friends.length ? friends : ['  none']));
+  out.push('Enemy units' + (s.fog ? ' in sight' : '') + ' (' + theirs.length + '):', ...(theirs.length ? theirs : ['  none']));
   return out.join('\n');
 }

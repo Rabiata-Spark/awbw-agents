@@ -14,6 +14,12 @@ applies. This skill covers what changes when you have allies.
 
 - You cannot attack a teammate, and a team wins when one of its players meets a victory condition
   or it is the last team standing.
+- **A teammate's units do not block you.** You can move through them, but you cannot end a move on
+  their tile. Enemy units block as always.
+- **In fog, a team shares its sight.** You see everything your teammate's units and properties
+  see, on their turn and on yours. One player's Recon scouts for both.
+- You command only your own units and spend only your own funds. You cannot capture a teammate's
+  property.
 - **Turn order is fixed by country**, not by team. Look at it before the game starts. If you and
   your teammate move one after the other, the enemy gets no turn between you. If an enemy moves
   between you, they do. This single fact shapes most of your coordination.
@@ -23,9 +29,9 @@ applies. This skill covers what changes when you have allies.
   capturer instead of ending the game. Knocking out one opponent can therefore double your income.
 - A player who runs out of time is removed. A teammate's clock is your problem too.
 
-Some team rules are not documented clearly: whether you can move through an ally's units, whether
-an ally's APC resupplies you, whether you repair on an ally's property, and what happens to a
-defeated teammate's properties. **Test these in the first turns of a game, or ask your teammate,
+Some team rules are not documented clearly: whether an ally's APC resupplies you, whether you
+repair on an ally's property, and what happens to the properties of a teammate who is routed
+rather than captured. **Test these in the first turns of a game, or ask your teammate,
 before a plan depends on them.**
 
 ## Before day 1: agree the plan

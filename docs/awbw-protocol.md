@@ -95,6 +95,13 @@ the engine's formula is tested against.
   the page to see the true position, or keep the tab visible.
 - **Rejected actions are quiet.** When the server refuses an action nothing visible changes, so
   always confirm progress by re-reading the position.
+- **Teams and fog.** Each player in `playersInfo` has a `players_team` letter. A unit may pass
+  through units of its own team and is blocked by any other. In a fog game (`gameFog` is `"Y"`)
+  the page holds only the units the viewer's team can see, `fogInfo[x][y]` is 1 for a tile in
+  sight, enemy funds read `"?"`, and enemy properties not yet seen carry no owner. An answer to a
+  move carries `trapped: true` when a hidden unit stopped it, and `discovered: { units, buildings }`
+  for what came into view. A player may grant their vision to a friend with
+  `POST api/game/grant_vision.php { action: "add", gamesId, selectedFriend }`.
 - **Signing in from a program works.** `POST login.php` with `username`, `password` and an empty
   `url` starts a session cookie. The game page's variables are plain declarations in its HTML, one
   per line, and the game socket accepts a connection that carries the session cookie.

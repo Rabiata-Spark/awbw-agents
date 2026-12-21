@@ -5,7 +5,7 @@
 // To stay light on the site, the game page is read once when a turn starts and once when it ends.
 // In between, the local copy follows the engine for everything that has one possible outcome
 // (moves, captures, builds, powers) and takes the real numbers from AWBW's answer for attacks.
-import { TERRAIN, UNITS, applyAction, clone, dispHp, removeUnit, xy } from '../engine';
+import { TERRAIN, UNITS, allied, applyAction, clone, dispHp, removeUnit, xy } from '../engine';
 import type { Action, ActionResult, GameState } from '../engine';
 import { describeAction, readPosition, toWire } from '../awbw/position';
 import type { PageIds } from '../awbw/position';
@@ -19,8 +19,9 @@ interface Seen {
 }
 
 interface FireResult {
-  attacker?: { units_hit_points?: number; units_ammo?: number };
-  defender?: { units_hit_points?: number; units_ammo?: number };
+  /** In fog the server sends '?' for a side the viewer cannot see. */
+  attacker?: { units_hit_points?: number; units_ammo?: number } | string;
+  defender?: { units_hit_points?: number; units_ammo?: number } | string;
   copValues?: Record<string, { playerId?: number | string; copValue?: number } | undefined>;
 }
 
@@ -81,8 +82,8 @@ export class LiveSession implements GameSession {
     for (const [tile, id] of Object.entries(ids.unit)) if (this.parked.has(id)) this.state.units[Number(tile)]!.moved = true;
     if (page.gameEndDate) {
       this.ended = true;
-      const alive = ids.pids.map(p => page.playersInfo[p]?.players_eliminated !== 'Y');
-      if (alive[0] !== alive[1]) this.state.winner = alive[0] ? 0 : 1;
+      const left = new Set(this.state.team.filter((_, p) => this.state.alive[p]));
+      if (left.size === 1) this.state.winner = [...left][0];
     }
   }
 
@@ -123,6 +124,21 @@ export class LiveSession implements GameSession {
       this.before = this.see();
       return { ok: true, events: ['Turn ended.'] };
     }
+    // Some answers change more than the action itself: a player knocked out, the game ending, or,
+    // in fog, a move stopped by a hidden unit or one that brought new enemies into view. Then the
+    // page is read again instead of guessing.
+    const trapped = reply.some(r => r.trapped);
+    const found = (r: Record<string, unknown>) => {
+      const d = r.discovered as { units?: unknown[]; buildings?: unknown[] } | undefined;
+      return !!d && ((d.units?.length ?? 0) > 0 || (d.buildings?.length ?? 0) > 0);
+    };
+    if (trapped || reply.some(r => r.action === 'Elimination' || r.action === 'GameOver' || found(r))) {
+      const unit = a.type === 'unit' ? this.ids.unit[a.from] : undefined;
+      await this.refresh();
+      if (!trapped) return { ok: true, events: [line + '.'] };
+      const now = Object.entries(this.ids.unit).find(([, id]) => id === unit)?.[0];
+      return { ok: true, events: [line + ', but a hidden enemy unit was in the way: it was stopped' + (now === undefined ? '' : ' at ' + xy(s, Number(now))) + ' and its turn is over.'] };
+    }
     if (a.type === 'build') {
       applyAction(s, a);
       const temp = this.nextTemp--;
@@ -142,7 +158,7 @@ export class LiveSession implements GameSession {
     // An attack. Move the attacker with the engine, then take the damage from AWBW's answer,
     // because only AWBW knows how the dice fell.
     const fire = reply.find(r => r.action === 'Fire') as FireResult | undefined;
-    if (!fire?.attacker || !fire.defender) {
+    if (!fire || typeof fire.attacker !== 'object' || typeof fire.defender !== 'object') {
       await this.refresh();
       return { ok: true, events: [line + '.'] };
     }
@@ -160,7 +176,6 @@ export class LiveSession implements GameSession {
       const p = this.ids.pids.findIndex(pid => String(pid) === String(side?.playerId));
       if (p >= 0 && side?.copValue !== undefined) s.meter[p] = Number(side.copValue) / 10;
     }
-    if (!s.units.some(u => u && u.owner !== this.me)) s.winner = this.me;
     return { ok: true, events: [line + '.'] };
   }
 
@@ -179,24 +194,32 @@ export class LiveSession implements GameSession {
     return { units, owner: s.owner.slice(), capture: s.capture.slice() };
   }
 
-  /** What changed while the other player moved, worked out by comparing the board then and now. */
+  /** What changed while the other players moved, worked out by comparing the board then and now. */
   takeNews(player: number): string[] {
     if (player !== this.me || !this.before) return [];
     const s = this.state, was = this.before, now = this.see(), news: string[] = [];
     this.before = null;
-    const whose = (owner: number) => (owner === this.me ? 'Your' : 'Enemy');
+    const friend = (owner: number) => owner >= 0 && allied(s, owner, this.me);
+    const whose = (owner: number) => (owner === this.me ? 'Your' : friend(owner) ? 'Your team mate\'s' : 'Enemy');
     for (const [id, u] of was.units) {
       const cur = now.units.get(id);
-      if (!cur) news.push(whose(u.owner) + ' ' + UNITS[u.type].name + ' at ' + xy(s, u.tile) + ' was destroyed.');
+      // In fog an enemy unit that is gone may only have moved out of sight.
+      if (!cur) news.push(whose(u.owner) + ' ' + UNITS[u.type].name + ' at ' + xy(s, u.tile) + (s.fog && !friend(u.owner) ? ' is no longer in sight.' : ' was destroyed.'));
       else if (cur.hp !== u.hp) news.push(whose(u.owner) + ' ' + UNITS[u.type].name + ' at ' + xy(s, cur.tile) + ' went from ' + u.hp + ' to ' + cur.hp + ' HP.');
     }
     for (const [id, u] of now.units) {
-      if (!was.units.has(id) && u.owner !== this.me) news.push('Enemy built a ' + UNITS[u.type].name + ', now at ' + xy(s, u.tile) + '.');
+      if (was.units.has(id) || u.owner === this.me) continue;
+      news.push(friend(u.owner) ? 'Your team mate built a ' + UNITS[u.type].name + ', now at ' + xy(s, u.tile) + '.'
+        : s.fog ? 'An enemy ' + UNITS[u.type].name + ' came into sight at ' + xy(s, u.tile) + '.'
+        : 'Enemy built a ' + UNITS[u.type].name + ', now at ' + xy(s, u.tile) + '.');
     }
     for (let i = 0; i < now.owner.length; i++) {
       const name = TERRAIN[s.terrain[i]].name + ' at ' + xy(s, i);
       if (now.owner[i] !== was.owner[i]) {
-        news.push(now.owner[i] === this.me ? 'You now own the ' + name + '.' : 'The enemy captured ' + (was.owner[i] === this.me ? 'your ' : 'the neutral ') + name + '.');
+        const from = was.owner[i] === this.me ? 'your ' : friend(was.owner[i]) ? 'your team mate\'s ' : was.owner[i] < 0 ? 'the neutral ' : 'the enemy\'s ';
+        news.push(now.owner[i] === this.me ? 'You now own the ' + name + '.'
+          : now.owner[i] < 0 ? 'The ' + name + ' is neutral again.'
+          : (friend(now.owner[i]) ? 'Your team mate captured ' : 'The enemy captured ') + from + name + '.');
       } else if (now.capture[i] < was.capture[i] && now.owner[i] === this.me) {
         news.push('The enemy is capturing your ' + name + ': ' + now.capture[i] + ' points left.');
       }

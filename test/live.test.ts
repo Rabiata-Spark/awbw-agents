@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { MAPS, UNITS, applyAction, dispHp, newGame } from '../src/engine';
-import type { Action, GameState, Rng } from '../src/engine';
+import { MAPS, T, UNITS, allied, applyAction, dispHp, finishMap, newGame, visibleTo } from '../src/engine';
+import type { Action, GameMap, GameOptions, GameState, Rng } from '../src/engine';
 import { nextAction } from '../src/bot/heuristic';
-import { expandSnapshot, parseGamePage, snapshotFromState } from '../src/awbw';
+import { expandSnapshot, parseGamePage, readPosition, snapshotFromState } from '../src/awbw';
 import type { AwbwConnection, LivePage, ServerReply, WireMessage } from '../src/awbw';
 import { botScript, callReply, createAgent, parseAgentConfig, playTurn, scriptedProvider } from '../src/agent';
 import { LiveSession } from '../src/agent/live';
@@ -24,16 +24,28 @@ class FakeAwbw implements AwbwConnection {
   sent: WireMessage[] = [];
   ended = '';
 
-  constructor(map = MAPS[1], cos: (string | null)[] = ['Max', 'Andy'], private readonly viewer = 0, private readonly rng: Rng = rngFrom(3)) {
-    this.real = newGame(map, { cos });
+  constructor(map: GameMap = MAPS[1], cos: (string | null)[] = ['Max', 'Andy'], private readonly viewer = 0, private readonly rng: Rng = rngFrom(3), opts: GameOptions & { fog?: boolean } = {}) {
+    this.real = newGame(map, { ...opts, cos });
+    this.real.fog = !!opts.fog;
     this.real.units.forEach((u, tile) => { if (u) this.unitIds.set(tile, this.nextUnit++); });
   }
 
   private snapshot() { return snapshotFromState(this.real, this.unitIds); }
 
+  /** The ids of the enemy units a player's team can see. Without fog, all of them. */
+  private inSight(player: number): Set<number> {
+    const s = this.real, seen = s.fog ? visibleTo(s, s.team[player]) : null, out = new Set<number>();
+    for (const [tile, id] of this.unitIds) if (!seen || seen[tile] || allied(s, s.units[tile]!.owner, player)) out.add(id);
+    return out;
+  }
+
   async gamePage(gameId: number): Promise<LivePage> {
     this.pagesServed++;
-    const page = expandSnapshot(this.snapshot());
+    const snap = this.snapshot();
+    // In fog the server sends a player only the units their team can see.
+    const sight = this.inSight(this.viewer);
+    snap.ul = snap.ul.filter(row => sight.has(Number(row.split(';')[0])));
+    const page = expandSnapshot(snap);
     return { ...page, gameId, name: 'test game', viewerPId: this.viewer + 1, gameEndDate: this.ended };
   }
 
@@ -41,6 +53,11 @@ class FakeAwbw implements AwbwConnection {
   playOpponent(): void {
     const side = this.real.turn;
     while (this.real.winner === null && this.real.turn === side) this.act(nextAction(this.real, 'hard'));
+  }
+
+  /** Plays everyone else's turns until it is the viewer's again. */
+  playOthers(): void {
+    while (this.real.winner === null && this.real.turn !== this.viewer && this.real.alive[this.viewer]) this.playOpponent();
   }
 
   private act(a: Action) {
@@ -77,17 +94,43 @@ class FakeAwbw implements AwbwConnection {
       const to = path.length ? path[path.length - 1] : from;
       if (path.length) assert.equal(path[0], from, 'a path starts where the unit stands');
       a = { type: 'unit', from, to, act: m.action === 'Fire' ? 'attack' : m.action === 'Capt' ? 'capture' : 'wait', path: path.length ? path : undefined };
-      if (m.action === 'Fire') a.target = this.tileOfUnit((m.defender as { unitID: number }).unitID);
+      if (m.action === 'Fire') {
+        const defender = m.defender as { unitID: number; playerID: number };
+        a.target = this.tileOfUnit(defender.unitID);
+        assert.equal(defender.playerID, s.units[a.target]!.owner + 1, 'the defender is named with its own player id');
+      }
+      // A unit the mover could not see stops the move short, wherever it was heading.
+      const block = path.findIndex((t, k) => k > 0 && !!s.units[t] && !allied(s, s.units[t]!.owner, mover));
+      if (block > 0) {
+        let stop = block - 1;
+        while (stop > 0 && s.units[path[stop]]) stop--;
+        this.traps++;
+        const before = this.inSight(mover);
+        const result = this.act({ type: 'unit', from, to: path[stop], act: 'wait', path: stop ? path.slice(0, stop + 1) : undefined });
+        assert.ok(result.ok, result.error);
+        return [{ action: 'Move', trapped: true, discovered: this.discovered(mover, before) }];
+      }
     }
+    const sightBefore = this.inSight(mover);
     const before = a.type === 'unit' && a.act === 'attack' ? { att: a.to, def: a.target! } : null;
+    const foe = before ? s.units[before.def]!.owner : -1;
     const result = this.act(a);
     if (!result.ok) throw new Error('AWBW refused the action: ' + result.error);
-    if (!before) return [{ action: m.action }];
+    if (!before) return [{ action: m.action, discovered: this.discovered(mover, sightBefore) }];
     const side = (tile: number, ) => { const u = s.units[tile]; return { units_hit_points: u ? dispHp(u) : 0, units_ammo: u ? u.ammo : 0 }; };
-    return [{ action: 'Move' }, {
+    return [{ action: 'Move', discovered: this.discovered(mover, sightBefore) }, {
       action: 'Fire', attacker: side(before.att), defender: side(before.def),
-      copValues: { attacker: { playerId: mover + 1, copValue: s.meter[mover] * 10 }, defender: { playerId: 2 - mover, copValue: s.meter[1 - mover] * 10 } },
+      copValues: { attacker: { playerId: mover + 1, copValue: s.meter[mover] * 10 }, defender: { playerId: foe + 1, copValue: s.meter[foe] * 10 } },
     }];
+  }
+
+  traps = 0;
+
+  /** What a move brought into the mover's sight, the way the server reports it. */
+  private discovered(player: number, before: Set<number>) {
+    if (!this.real.fog) return undefined;
+    const units = [...this.inSight(player)].filter(id => !before.has(id)).map(id => ({ units_id: id }));
+    return { units, buildings: [] };
   }
 
   close(): void {}
@@ -223,4 +266,61 @@ test('a game that has ended is recognised', async () => {
 test('an account that is not in the game is refused', async () => {
   const awbw = new FakeAwbw(MAPS[1], ['Max', 'Andy'], 5);
   await assert.rejects(LiveSession.open(awbw, 1), /is not a player in game 1/);
+});
+
+/** A small four-player map: an HQ and a base in each corner, cities and woods between. */
+function fourCorners(): GameMap {
+  const w = 11, h = 11, terrain = new Array<number>(w * h).fill(T.PLAIN), owner = new Array<number>(w * h).fill(-1);
+  const put = (x: number, y: number, t: number, o = -1) => { terrain[y * w + x] = t; owner[y * w + x] = o; };
+  const corners = [[0, 0], [w - 1, 0], [0, h - 1], [w - 1, h - 1]];
+  corners.forEach(([x, y], p) => {
+    const dx = x ? -1 : 1, dy = y ? -1 : 1;
+    put(x, y, T.HQ, p); put(x + dx, y, T.BASE, p); put(x, y + dy, T.BASE, p);
+    put(x + 2 * dx, y + 2 * dy, T.CITY); put(x + 3 * dx, y + dy, T.CITY); put(x + dx, y + 3 * dy, T.WOOD);
+  });
+  for (const [x, y] of [[5, 5], [5, 2], [5, 8], [2, 5], [8, 5]]) put(x, y, T.CITY);
+  for (const [x, y] of [[4, 4], [6, 6], [4, 6], [6, 4], [5, 0], [5, 10]]) put(x, y, T.WOOD);
+  return finishMap(w, h, terrain, owner, 'Four Corners');
+}
+
+test('a four-player team game in fog is read with its teams, funds setting and only the units in sight', async () => {
+  const awbw = new FakeAwbw(fourCorners(), ['Eagle', 'Andy', 'Max', 'Olaf'], 1, rngFrom(5), { teams: [0, 1, 1, 0], fundsPerProperty: 4000, fog: true });
+  awbw.playOthers();
+  const session = await LiveSession.open(awbw, 1), s = session.state;
+  assert.equal(session.me, 1);
+  assert.equal(session.co, 'Andy');
+  assert.deepEqual(s.team, [0, 1, 1, 0]);
+  assert.equal(s.fog, true);
+  assert.equal(s.fundsPerProperty, 4000);
+  assert.equal(s.funds[1], 12000, 'three properties at 4000 each');
+  const hidden = awbw.real.units.filter(u => u && !allied(awbw.real, u.owner, 1)).length;
+  assert.ok(hidden > 0, 'the enemy has units');
+  assert.equal(s.units.filter(u => u && !allied(s, u.owner, 1)).length, 0, 'none of them is in sight yet');
+});
+
+test('an agent plays a four-player team game in fog, including moves stopped by hidden units', async () => {
+  const awbw = new FakeAwbw(fourCorners(), ['Eagle', 'Andy', 'Max', 'Olaf'], 1, rngFrom(11), { teams: [0, 1, 1, 0], fundsPerProperty: 4000, fog: true });
+  awbw.playOthers();
+  const session = await LiveSession.open(awbw, 1);
+  const agent = createAgent(parseAgentConfig({ name: 'Andy', co: 'Andy', provider: 'scripted' }), scriptedProvider(botScript(session)));
+  let turns = 0;
+  const news: string[] = [];
+  while (awbw.real.winner === null && awbw.real.alive[1] && awbw.real.day <= 22) {
+    const report = await playTurn(agent, session);
+    assert.notEqual(report.endedBy, 'fallback', report.reason);
+    turns++;
+    if (awbw.real.winner !== null) break;
+    awbw.playOthers();
+    await session.refresh();
+    const server = readPosition(await awbw.gamePage(1));
+    assert.ok(!server.problems);
+    assert.equal(visible(session.state), visible(server.state), 'day ' + awbw.real.day + ': the agent has exactly what the server shows it');
+    news.push(...session.takeNews(1));
+  }
+  const sent = awbw.sent.filter(m => m.action === 'Fire');
+  assert.ok(turns >= 8, 'several turns were played (' + turns + ')');
+  assert.ok(sent.length >= 3, 'with fights (' + sent.length + ' attacks)');
+  assert.ok(awbw.traps >= 1, 'and at least one move ran into a hidden unit');
+  assert.ok(news.some(l => /came into sight|no longer in sight/.test(l)), 'the briefing tells what moved in and out of sight');
+  assert.ok(news.some(l => /team mate/.test(l)), 'and what the team mate did');
 });

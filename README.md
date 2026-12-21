@@ -17,10 +17,11 @@ moves, guided by skills that teach general play, individual COs and team play.
   [docs/skills-research.md](docs/skills-research.md). **Whether they make agents play better has
   not been measured yet.**
 - Playing on AWBW: an agent signs in with its own labelled bot account and plays a casual game
-  (`npm run play`). Sign-in and reading a game have been run against the site; **no agent has
+  (`npm run play`), including team games, games with more than two players and fog of war.
+  Three agents have played the opening day of a real four-player team game; **no agent has
   finished a real game yet.** The built-in bot has, through the userscript.
 
-Not built yet: team games. See the [roadmap](docs/roadmap.md).
+Not built yet: agents on a team talking to each other. See the [roadmap](docs/roadmap.md).
 
 This project is unofficial. It is not affiliated with or endorsed by AWBW, Nintendo or
 Intelligent Systems.

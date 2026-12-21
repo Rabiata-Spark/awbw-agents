@@ -16,7 +16,7 @@ export interface GameSession {
   tileOf(id: number): number | undefined;
   /** Performs an action for the player to move. */
   apply(action: Action): Promise<ActionResult>;
-  /** What the other side has done since this player last asked. Asking clears it. */
+  /** What the other players have done since this player last asked. Asking clears it. */
   takeNews(player: number): string[];
 }
 
@@ -25,10 +25,11 @@ export class Session implements GameSession {
   private readonly ids = new Map<number, number>();
   private nextId = 1;
   /** Per player: what has happened since they last looked, in order. */
-  private readonly news: string[][] = [[], []];
+  private readonly news: string[][];
 
   constructor(readonly state: GameState, private readonly rng: Rng = Math.random) {
     state.units.forEach((u, tile) => { if (u) this.ids.set(tile, this.nextId++); });
+    this.news = state.funds.map(() => []);
   }
 
   /** The number of the unit on a tile. */
@@ -60,7 +61,7 @@ export class Session implements GameSession {
     if (action.type === 'build') this.ids.set(action.at, this.nextId++);
     // Units destroyed in a fight, or lost to fuel when a turn starts.
     for (const tile of [...this.ids.keys()]) if (!s.units[tile]) this.ids.delete(tile);
-    this.news[1 - mover].push(...result.events);
+    this.news.forEach((list, p) => { if (p !== mover) list.push(...result.events); });
     return result;
   }
 

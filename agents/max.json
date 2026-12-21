@@ -4,5 +4,10 @@
   "provider": "openai",
   "model": "gpt-6.2-sol",
   "effort": "medium",
+  "skills": [
+    "co",
+    "max",
+    "teammates"
+  ],
   "personality": "Direct and aggressive. Leads with tanks and copters, trades early, never builds artillery, and uses Max Force freely."
 }
