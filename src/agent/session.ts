@@ -2,6 +2,8 @@
 // can refer to "unit 7" across a turn while units move, and a record of what the other side did.
 import { applyAction } from '../engine';
 import type { Action, ActionResult, GameState, Rng } from '../engine';
+import { MemoryChannel } from './teamchat';
+import type { TeamChannel } from './teamchat';
 
 /**
  * A game an agent can play in. The local Session below runs on the rules engine; LiveSession
@@ -18,6 +20,13 @@ export interface GameSession {
   apply(action: Action): Promise<ActionResult>;
   /** What the other players have done since this player last asked. Asking clears it. */
   takeNews(player: number): string[];
+  /** Where this player's team leaves each other messages, or null if it has no team mates. */
+  teamChannel(player: number): TeamChannel | null;
+}
+
+/** Whether a player has a team mate still in the game. */
+export function hasTeamMates(s: GameState, player: number): boolean {
+  return s.team.some((t, p) => p !== player && t === s.team[player] && s.alive[p]);
 }
 
 export class Session implements GameSession {
@@ -26,6 +35,7 @@ export class Session implements GameSession {
   private nextId = 1;
   /** Per player: what has happened since they last looked, in order. */
   private readonly news: string[][];
+  private readonly channels = new Map<number, TeamChannel>();
 
   constructor(readonly state: GameState, private readonly rng: Rng = Math.random) {
     state.units.forEach((u, tile) => { if (u) this.ids.set(tile, this.nextId++); });
@@ -68,5 +78,12 @@ export class Session implements GameSession {
   /** What the other side has done since this player last asked. Asking clears it. */
   takeNews(player: number): string[] {
     return this.news[player].splice(0);
+  }
+
+  teamChannel(player: number): TeamChannel | null {
+    if (!hasTeamMates(this.state, player)) return null;
+    const team = this.state.team[player];
+    if (!this.channels.has(team)) this.channels.set(team, new MemoryChannel());
+    return this.channels.get(team)!;
   }
 }

@@ -10,7 +10,11 @@ import type { Action, ActionResult, GameState } from '../engine';
 import { describeAction, readPosition, toWire } from '../awbw/position';
 import type { PageIds } from '../awbw/position';
 import type { AwbwConnection, LivePage, ServerReply } from '../awbw/client';
+import { join } from 'node:path';
+import { hasTeamMates } from './session';
 import type { GameSession } from './session';
+import { FileChannel } from './teamchat';
+import type { TeamChannel } from './teamchat';
 
 interface Seen {
   units: Map<number, { type: number; owner: number; hp: number; tile: number }>;
@@ -42,7 +46,9 @@ export class LiveSession implements GameSession {
   /** The board as it stood when this account last ended a turn. */
   private before: Seen | null = null;
 
-  private constructor(private readonly conn: AwbwConnection, readonly gameId: number, page: LivePage) {
+  private channel: TeamChannel | null = null;
+
+  private constructor(private readonly conn: AwbwConnection, readonly gameId: number, page: LivePage, private readonly stateDir: string) {
     const pos = readPosition(page);
     if (pos.problems) throw new Error(pos.problems.join(' '));
     const me = pos.ids.pids.findIndex(p => String(p) === String(page.viewerPId));
@@ -51,8 +57,18 @@ export class LiveSession implements GameSession {
     this.adopt(page, pos.state, pos.ids, new Map());
   }
 
-  static async open(conn: AwbwConnection, gameId: number): Promise<LiveSession> {
-    return new LiveSession(conn, gameId, await conn.gamePage(gameId));
+  /**
+   * Opens a game. `stateDir` is where the agents of one team leave each other messages; agents
+   * that should hear each other must run with the same one.
+   */
+  static async open(conn: AwbwConnection, gameId: number, stateDir = '.agent-state'): Promise<LiveSession> {
+    return new LiveSession(conn, gameId, await conn.gamePage(gameId), stateDir);
+  }
+
+  teamChannel(player: number): TeamChannel | null {
+    if (player !== this.me || !hasTeamMates(this.state, player)) return null;
+    this.channel ??= new FileChannel(join(this.stateDir, 'team-' + this.gameId + '-' + this.state.team[player] + '.json'));
+    return this.channel;
   }
 
   get name(): string { return this.page.name; }

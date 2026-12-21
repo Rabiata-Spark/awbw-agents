@@ -7,3 +7,4 @@ export * from './skills';
 export * from './tools';
 export * from './types';
 export * from './view';
+export * from './teamchat';

@@ -6,6 +6,12 @@ import { nextAction } from '../src/bot/heuristic';
 import { Session } from '../src/agent/session';
 import { describeBoard } from '../src/agent/view';
 import { runTool } from '../src/agent/tools';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { FileChannel } from '../src/agent/teamchat';
+import { callReply, createAgent, parseAgentConfig, playTurn } from '../src/agent';
+import type { ModelProvider } from '../src/agent';
 
 /** A 9x3 strip with four HQs along the top row and a city and a wood in the middle row. */
 function strip(): GameMap {
@@ -115,4 +121,57 @@ test('the board a model reads names its team mates and enemies, and its tools re
   assert.match((await runTool(session, 0, 'move', { unit: tank, x: 4, y: 1 })).text, /already a unit/);
   s.fog = true;
   assert.match(describeBoard(session, 0), /Fog of war is on/);
+});
+
+test('team mates can leave each other messages, and nobody else reads them', async () => {
+  // Players 0 and 3 are a team; 1 and 2 are the other.
+  const s = game([unit('Tank', 0, 9 + 3), unit('Infantry', 3, 9 + 4), unit('Infantry', 1, 9 + 5), unit('Infantry', 2, 3)]);
+  const session = new Session(s);
+  const sent = await runTool(session, 0, 'tell_team', { text: '  Hit the Infantry at (5,1) first. I use my power next turn.  ' });
+  assert.equal(sent.isError, undefined);
+  assert.ok((await runTool(session, 0, 'tell_team', { text: '   ' })).isError, 'an empty message is refused');
+
+  assert.deepEqual(session.teamChannel(0)!.unread(0), [], 'the writer does not get their own message back');
+  assert.deepEqual(session.teamChannel(1)!.unread(1), [], 'the enemy team has its own channel and sees nothing');
+  const mail = session.teamChannel(3)!.unread(3);
+  assert.equal(mail.length, 1);
+  assert.deepEqual([mail[0].from, mail[0].day, mail[0].text], [0, 3, 'Hit the Infantry at (5,1) first. I use my power next turn.']);
+  assert.deepEqual(session.teamChannel(3)!.unread(3), [], 'a message is delivered once');
+
+  // A player with no team mate left has nobody to tell.
+  s.alive[3] = false;
+  assert.match((await runTool(session, 0, 'tell_team', { text: 'hello' })).text, /no team mates/);
+});
+
+test('a team mate\'s message is in the briefing the model gets at the start of its turn', async () => {
+  const s = game([unit('Tank', 0, 9 + 3), unit('Infantry', 3, 9 + 4), unit('Infantry', 1, 9 + 5)], 3);
+  const session = new Session(s);
+  session.teamChannel(0)!.post(0, 3, 'Take the city at (4,1); I hold the west.');
+  let briefing = '';
+  const provider: ModelProvider = {
+    name: 'test', model: 'test',
+    start: () => ({ send: async ({ text }) => { if (text) briefing = text; return callReply('end_turn'); } }),
+  };
+  const agent = createAgent(parseAgentConfig({ name: 'Olaf', co: 'Olaf', provider: 'scripted' }), provider);
+  await playTurn(agent, session);
+  assert.match(briefing, /Messages from your team mates/);
+  assert.match(briefing, /player 1, day 3: Take the city at \(4,1\); I hold the west\./);
+});
+
+test('the file channel carries messages between separate agent processes', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'awbw-team-'));
+  try {
+    const path = join(dir, 'team-1-0.json');
+    const andy = new FileChannel(path), max = new FileChannel(path);
+    assert.deepEqual(max.unread(2), []);
+    andy.post(1, 4, 'x'.repeat(900));
+    andy.post(1, 4, 'Second message.');
+    const got = max.unread(2);
+    assert.equal(got.length, 2);
+    assert.equal(got[0].text.length, 500, 'long messages are cut');
+    assert.equal(got[1].text, 'Second message.');
+    assert.deepEqual(new FileChannel(path).unread(2), [], 'what was read stays read after a restart');
+    max.post(2, 4, 'Understood.');
+    assert.deepEqual(andy.unread(1).map(m => m.text), ['Understood.']);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });

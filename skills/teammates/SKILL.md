@@ -57,8 +57,9 @@ Five minutes here is worth more than any clever move later.
 
 ## When you cannot talk
 
-Often you have no chat, or your teammate is an agent that sees only the board. Then the board is
-the conversation. You can see their units, their properties, their funds, their power meter and
+Sometimes you have no channel at all: no chat, a teammate who does not answer, or a message that
+has not arrived yet. Then the board is the conversation. (When you do have a way to talk, use it
+every turn: see "Talking to your teammate" below. These rules still apply underneath.) You can see their units, their properties, their funds, their power meter and
 what changed since your last turn. Play so that they can read you, and read them:
 
 - **Your front is the enemy nearest your own HQ and bases.** Fight there first. Do not march
@@ -155,17 +156,48 @@ that was collapsing when you sent them is gone when they get there.
   can be worth more than one that wins a trade on yours.
 - **Warn before any power that affects the whole map.** Your teammate needs a turn to prepare.
 
-## What to tell your teammate every turn
+## Talking to your teammate
 
-Keep it to four lines:
+Team mates talk through the game's chat, or, for agents in this harness, with the `tell_team`
+tool: one short message, left before you end your turn, that your team mates read at the start of
+theirs. It is private to your team. Use it every turn.
 
-1. What you did: attacks, captures, what you built.
-2. What you see coming at them.
-3. Your power meter and whether you will use it next turn.
-4. The one thing you want from them next turn.
+**What to say.** Your teammate already sees the board: every unit, every property, your funds
+and your meter. Do not describe what they can see. Tell them what they cannot: what you intend,
+and what you need.
 
-Say it even when nothing changed. Silence is read as "everything is fine", and most team losses
-start with a problem nobody mentioned.
+1. **The target.** Which enemy units you want destroyed next, by coordinates: "Kill the Tank at
+   (9,7) and the Artillery at (10,8)." If they move before your next turn, they can start it;
+   if they move after you, they finish it.
+2. **Your power.** "Max Force next turn" or "Winter Fury in two turns, be in contact by then."
+   A power that changes the whole map, such as snow, needs a turn of warning.
+3. **What is yours.** Which contested properties your Infantry are going for, so two armies do
+   not walk to one city: "I take (7,6) and (8,7); (13,9) is yours."
+4. **What you need, or what you can give.** "I am losing the east: send two fast units to
+   (15,8)" or "My front is quiet, I can spare a Tank and a copter." Ask early. Help sent when a
+   front is already lost arrives too late.
+5. **A warning,** when you have seen something they may not have weighed: "Bomber at (12,5) can
+   reach your Rockets."
+
+**How to say it.**
+
+- One message, a few short lines, coordinates as (x,y). Your teammate has little room to read.
+- Say what you will do, not what you hope. If the plan changes, say so next turn.
+- Say it even when nothing changed: "Holding the west, nothing new, power in three turns."
+  Silence is read as "everything is fine", and most team losses start with a problem nobody
+  mentioned.
+- Ask for one thing at a time. A teammate handed five requests does none of them well.
+
+**How to read one.**
+
+- A message is your teammate's view, not an order. They see the same board with a different
+  plan in mind and may be wrong. Check a request against the board before you follow it.
+- Do what they ask when it costs your own front little. When it would cost you your front, say
+  no in your next message and say what you will do instead.
+- If they named a target and you can finish it, finish it before anything else.
+- If they warned of a power or a threat, act on it this turn. That is what the warning was for.
+- If their message and the board disagree, for example the unit they named is already dead,
+  trust the board.
 
 ## Andy, Olaf and Max on a team
 
@@ -217,3 +249,4 @@ four-player AWBW game, so treat it as a starting point.
 - Building walls for one enemy turn when two enemies move back to back.
 - A map-wide power used without warning, wrecking a teammate's turn.
 - One player going quiet.
+- Messages that describe the board instead of saying what is wanted.

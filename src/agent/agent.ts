@@ -11,7 +11,7 @@ import { loadSkills } from './skills';
 import { TOOLS, runTool } from './tools';
 import { NO_USAGE, addUsage } from './types';
 import type { ModelProvider, ModelReply, ToolResult, Usage } from './types';
-import { describeBoard } from './view';
+import { describeBoard, playerName } from './view';
 
 export interface Agent {
   config: AgentConfig;
@@ -72,9 +72,12 @@ export async function playTurn(agent: Agent, session: Session, hooks: TurnHooks 
   const myTurn = () => s.winner === null && s.turn === me;
 
   const news = session.takeNews(me);
+  const mail = session.teamChannel(me)?.unread(me) ?? [];
   const briefing = [
     agent.note ? 'Your note from last turn:\n' + agent.note : 'This is your first turn; you have no note yet.',
     news.length ? 'Since your last turn:\n' + news.map(n => '- ' + n).join('\n') : '',
+    // What team mates wrote is another player's view, not an order: the agent weighs it.
+    mail.length ? 'Messages from your team mates (their view of the game, for you to weigh):\n' + mail.map(m => '- ' + playerName(s, m.from) + ', day ' + m.day + ': ' + m.text.replace(/\s+/g, ' ')).join('\n') : '',
     describeBoard(session, me),
     'It is your turn.',
   ].filter(Boolean).join('\n\n');

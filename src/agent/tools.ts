@@ -7,6 +7,7 @@ import {
 import type { Action, GameState, Unit } from '../engine';
 import type { GameSession as Session } from './session';
 import type { ToolDef } from './types';
+import { MESSAGE_LIMIT } from './teamchat';
 import { at, describeBoard, tileRanges } from './view';
 
 const integer = (description: string) => ({ type: 'integer', description });
@@ -38,6 +39,9 @@ export const TOOLS: ToolDef[] = [
   }),
   tool('note', 'Saves a short note to yourself. You start every turn with no memory of the last one except these notes, so record the plan you want to carry on with.', {
     text: { type: 'string', description: 'The note, up to 600 characters. It replaces your previous note.' },
+  }),
+  tool('tell_team', 'Leaves a short message for your team mates, who read it at the start of their next turn. Only works in a team game. Use it once, before you end your turn, to say what they cannot see from the board: which enemy units you want destroyed, which property is yours to take, whether you will use a power next turn, and what you need from them.', {
+    text: { type: 'string', description: 'The message, up to ' + MESSAGE_LIMIT + ' characters. Give coordinates as (x,y).' },
   }),
   tool('end_turn', 'Ends your turn. Units you have not moved stay where they are.'),
 ];
@@ -132,6 +136,14 @@ export async function runTool(session: Session, me: number, name: string, input:
   if (name === 'note') {
     const text = typeof input.text === 'string' ? input.text.trim().slice(0, 600) : '';
     return text ? { text: 'Noted.', note: text } : fail('The note is empty.');
+  }
+  if (name === 'tell_team') {
+    const text = typeof input.text === 'string' ? input.text.trim() : '';
+    if (!text) return fail('The message is empty.');
+    const channel = session.teamChannel(me);
+    if (!channel) return fail('You have no team mates in this game, so there is nobody to tell.');
+    channel.post(me, s.day, text);
+    return { text: 'Message left for your team.' + (text.length > MESSAGE_LIMIT ? ' It was cut to ' + MESSAGE_LIMIT + ' characters.' : '') };
   }
   if (name === 'unit_options') {
     const id = int(input, 'unit');

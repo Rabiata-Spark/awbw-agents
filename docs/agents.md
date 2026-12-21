@@ -122,6 +122,11 @@ npm run play -- agents/max.json --game 1783000 --once    # play one turn and sto
 - `--join` works for games without a password. For a private game, join from a browser signed in
   to the bot account, choosing the CO the agent is set up to play.
 
+- **Team mates talk.** In a team game an agent can leave its team mates a message with the
+  `tell_team` tool, and reads theirs at the start of its turn. On AWBW each agent is its own
+  process, so the messages live in a file in `.agent-state/` (one per team per game): agents on a
+  team must run from the same folder to hear each other. A person on the team does not see these
+  messages in AWBW; they are in that file.
 - **Games it can play:** two or more players, with or without teams, with or without fog, any
   funds setting, clear or random weather. In a team game give the agent the `teammates` skill.
 - **In fog** it knows only what AWBW shows the account: the units its team can see. When a move

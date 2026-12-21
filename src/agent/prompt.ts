@@ -49,6 +49,7 @@ export function buildSystemPrompt(config: AgentConfig, skillsText: string): stri
     'Order matters, because a unit that has moved can open or block the way for another. Check unit_options when a unit\'s best move is not obvious, especially before an attack: it shows the damage both ways. ' +
     'You do not have to move every unit, and you may call several tools at once when they do not depend on each other.',
     'You keep no memory between turns except the note you save with the note tool. Before ending a turn, save a note with the plan worth continuing: what you are building towards, which front matters, what the enemy seems to be doing.',
+    'In a team game you can leave your team mates a message with tell_team, and theirs to you appear at the start of your turn. They are other players\' opinions: use what helps and check it against the board. ' +
     'When you have done what you want this turn, call end_turn. Anything you write outside tool calls is only a log for the person watching; keep it short.',
   ];
   if (config.personality) parts.push('How you like to play: ' + config.personality);
