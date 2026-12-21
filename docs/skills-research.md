@@ -1,0 +1,109 @@
+# Where the skills come from
+
+The skills in `skills/` are original text. This page records what they are based on, so that a
+reader can judge each claim and so that the skills can be corrected as better evidence arrives.
+
+There are four kinds of evidence, strongest first.
+
+## 1. AWBW's own data
+
+Unit stats, damage charts, movement costs in every weather, terrain defence, CO abilities and the
+CO tier list were read from the AWBW site in December 2026. The damage formula was checked against
+AWBW's own calculator. See [rules-verification.md](rules-verification.md).
+
+Every damage percentage quoted in a skill was computed by this project's rules engine from that
+data, as the average over the luck range for full-health units unless the text says otherwise.
+
+## 2. A study of high-level games
+
+Sixteen completed Global League standard games were read turn by turn through AWBW's replay
+endpoint on 2026-12-21. Only counts were kept: what was built on which day, completed captures,
+attacks and their results, and CO powers. No replay, map or player name is stored here.
+
+- **Eight games between players both ranked in the top 150** of the Global League at the time.
+  These give the general timings in the CO skill.
+- **Eight more games chosen for the three COs,** with players ranked roughly 60 to 230. Together
+  with the first set they give 4 Andy, 5 Olaf and 6 Max player-games.
+
+What the first set showed (16 player-games, 921 attacks):
+
+| Measure | Result |
+| --- | --- |
+| Length | 11 to 34 days, median 17. Seven of eight ended by resignation. |
+| First non-infantry unit | A Tank for 15 of 16 players, on day 4 (median). The other was Artillery. |
+| Infantry built (median) | 6 by day 3, 10 by day 5, 14 by day 8, 18 by day 12 |
+| Captures completed (median) | 3 by day 4, 8 by day 6, 14 by day 8, 18 by day 10 |
+| First unit of each kind (median day; players who built one) | Tank 4 (16), Artillery 8 (14), B-Copter 10 (13), Anti-Air 11 (13), Md.Tank 13 (5), Neotank 18 (5), Mech 8 (4), Recon 8 (3), Bomber 17 (2) |
+| Builds per turn | 2.1 on days 1–4, 2.7 on days 5–8, 3.1 on days 9–12, 3.3 on days 13–16 |
+| Attacks per turn | 0 on days 1–4, 0.4 on days 5–8, 3.5 on days 9–12, 8.5 on days 13–16 |
+| First attack | Day 8 (median) |
+| Share of all builds | Infantry 49%, Tank 30%, B-Copter 8%, Artillery 5%, Anti-Air 4%, Neotank 2% |
+| Share of all attacks, by attacker | Tank 41%, Infantry 38%, B-Copter 9%, Anti-Air 5%, Artillery 4% |
+| Attacks that destroyed the target | 38% |
+| First CO power | Between day 10 and day 15, depending on the CO |
+
+What the CO games showed:
+
+| CO | Player-games | Builds | Powers used |
+| --- | ---: | --- | --- |
+| Andy | 4 | Infantry 57%, Tank 24%, Artillery 7%, B-Copter 5%, Md.Tank 3% | One player used Hyper Repair twice and lost. Two used Hyper Upgrade once (days 12 and 16); the day-12 one made 17 attacks with 7 kills that turn and won next day. One lost on day 11 before any power. |
+| Olaf | 5 | Infantry 56%, Tank 24%, B-Copter 7%, Artillery 6%, Anti-Air 6% | Winter Fury only, never Blizzard: first on day 12 or 13, again on day 16. Power turns had 5 to 21 attacks and 3 to 8 kills. |
+| Max | 6 | Infantry 52%, Tank 30%, B-Copter 10%, Anti-Air 5% | No Artillery or Rockets built by anyone. Max Force used 8 times and Max Blast 4 times. Power turns had 4 to 15 attacks and 1 to 8 kills. |
+
+**How far to trust it.** Sixteen games is a small sample, on a handful of maps, from one week. The
+general timings are consistent across games and match what the community wiki describes, so they
+are reliable as a picture of normal play. The per-CO rows rest on four to six player-games each,
+several of them mirror matches. They show what these players did, not what is optimal, and the
+win-loss outcomes in particular prove nothing.
+
+## 3. Community writing
+
+The Advance Wars By Web Wiki was read for strategy: its Basic Strategy Guide, Advanced Unit
+Tactics, Openings, Metagame, FTA, Weather, Glossary and Changes in AWBW pages, and its pages for
+Andy, Olaf and Max. An older forum guide and a community map-making guide were read for
+fundamentals and first-turn advantage. The ideas were used and the wording was not.
+
+The wiki is where these points come from, and they agree with the game study where the two
+overlap:
+
+- The six kinds of advantage, the three stages of a game, the tank–Anti-Air–copter triangle, and
+  the families of attacks worth making.
+- "Build from every base every turn", and the first vehicle being a tank.
+- How the power meter charges, that later stars cost more, and that a CO power does not waste
+  meter beyond its own cost.
+- Andy: save for Hyper Upgrade, keep damaged units alive, the end-of-turn use; against him, kill
+  units outright.
+- Olaf: play safely towards Winter Fury, Blizzard as a stalling tool, roads ignoring snow; against
+  him, pressure early and protect the army when the power is ready.
+- Max: aggressive tank and air play before the enemy sets up, artillery close to unusable, rockets
+  occasionally; against him, defend on good terrain and build indirects.
+- Team games: cooperation and turn order matter most, and weather powers can hinder allies.
+
+Some wiki pages say of themselves that they may be out of date.
+
+## 4. Judgement
+
+Where none of the above speaks, the skills give reasoning from the rules. This applies most to:
+
+- **The Teammates skill.** Almost nothing has been written about AWBW team play, and several team
+  rules could not be confirmed (moving through allies, supplying or repairing allies, what happens
+  to a defeated teammate's properties). The skill says so and tells the reader to test them. Its
+  strategy is reasoned from the rules and from general team-game practice, and has not been tried
+  in play.
+- When to prefer Blizzard, and the thresholds for firing Max's powers.
+- The "running a turn" order and the lists of mistakes.
+
+## What would improve the skills
+
+- More games, especially for each CO against a range of opponents, and games won by lower-ranked
+  players against higher ones.
+- Results from this project's own agents: skills should be kept, changed or cut according to
+  whether agents that load them win more.
+- Review by strong AWBW players.
+- Team games, of which none has been studied.
+
+## Lore
+
+The short background in the CO skill and at the top of each CO's skill is a paraphrase of
+well-known facts about the published games and their characters. It is there for flavour and
+plays no part in the strategy.

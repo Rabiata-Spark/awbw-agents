@@ -1,0 +1,111 @@
+---
+name: olaf
+description: How to play Olaf in Advance Wars By Web, and how to play against him. Use this whenever you are playing as Olaf, facing Olaf, deciding when to use Blizzard or Winter Fury, playing in snow or rain, or choosing a CO and considering Olaf. It adds to the general CO skill, which you need first.
+---
+
+# Olaf
+
+Olaf commands Blue Moon: proud, loud, and devoted to the snowbound country he leads. His army is
+ordinary in fair weather. His powers bring the winter with them, and in winter only his army
+moves freely.
+
+## What he does
+
+- **Day to day:** his units ignore snow. In rain they are slowed the way snow slows everyone else.
+  In clear weather he is exactly average.
+- **Blizzard** (CO power, 3 stars): it snows until the start of your next turn.
+- **Winter Fury** (super CO power, 7 stars): every enemy unit loses 2 HP, and it snows until the
+  start of your next turn.
+- Like every CO, he gets +10% attack and +10% defence while either power is active.
+
+AWBW ranks him in the second tier for standard games. That is almost entirely Winter Fury, one of
+the strongest super powers in the game.
+
+## What snow does to the enemy
+
+Snow lasts through the enemy's whole next turn. During it:
+
+| Unit | In snow |
+| --- | --- |
+| Infantry | 2 movement per plain or wood, so one tile a turn off-road. Cannot cross mountains at all. |
+| Mech | 2 per mountain. |
+| Tanks and other treads | 2 per plain, so 3 tiles instead of 6 across open ground. |
+| Wheeled units | 3 per plain. |
+| Air units | 2 per tile everywhere. A B-Copter moves 3, a Bomber 3, a Fighter 4. |
+| Ships | 2 per sea tile. |
+
+**Roads, cities, bases and shoals cost land units the same as ever.** An enemy on a road network
+is barely slowed. Look at where their units stand before deciding what the snow will buy you.
+
+Your own units move as if the weather were clear. For one full turn cycle you can reach them and
+they cannot reach you, cannot retreat, and cannot bring up reinforcements.
+
+## How that changes the way you play
+
+Until the meter fills you are a CO with no advantages, so play the general skill carefully and do
+not gamble. The game plan is to **reach Winter Fury with your army intact and in contact, then win
+the game in the two turns that follow.**
+
+- Keep units alive and close to the front. Winter Fury multiplies what your army does in one
+  turn. It does nothing for units that are dead or far away.
+- A balanced army works. You can lean a little towards artillery: in snow the enemy cannot close
+  the distance to it or escape its range.
+- Prefer to fight on open ground, plains and woods, where snow bites. A front that runs along a
+  road gives the power much less.
+- If rain is possible, because the game has random weather or the enemy is Drake, treat rainy
+  turns as your snow: hold position and do not start anything.
+
+## Using the powers
+
+**Winter Fury is the plan.** In the games studied, every Olaf player who fired a power fired
+Winter Fury and none used Blizzard. The first came around day 12 or 13 and a second around day 16.
+On those turns they made 12 to 21 attacks with 3 to 8 kills, about double a normal turn.
+
+Fire it at the **start** of your turn, then attack with everything:
+
+- Every enemy unit is 2 HP down before you shoot. A tank at 8 HP dies to two tank hits with room to
+  spare, and units already damaged die to one. Kills that needed three attackers need two.
+- Every enemy unit also hits 20% weaker on the counterattack, because damage scales with health.
+- Then the snow holds them in place for their turn. Their wounded cannot reach a property to
+  repair, their reinforcements arrive a turn late, and their air units crawl.
+- Next turn you attack again, against an army that has not been able to reorganise.
+
+Get the most from it:
+
+- Wait until the enemy army is committed and near yours. Two HP off units you cannot reach changes
+  little.
+- Before firing, check what your units can actually reach and kill. The turn should end with a
+  hole in their front, not with scratches everywhere.
+- Do not overextend on the turn after. When the snow ends they move normally again, and units you
+  pushed too deep will be surrounded.
+
+**Blizzard is a tool, not a waste.** It costs 3 stars and delays Winter Fury, so it needs a reason:
+
+- The enemy is about to break your front and a turn of snow stops their reinforcements arriving.
+- You need one turn to finish a capture, repair, or bring your own units up.
+- Their attack depends on air units, which snow cuts to half speed.
+- Winter Fury is too far away to matter and a stalled enemy turn wins something now.
+
+If none of those is true, keep charging.
+
+## Mistakes with Olaf
+
+- Firing Winter Fury with half the army still walking to the front.
+- Spreading the follow-up attacks so that nothing dies.
+- Forgetting that roads and properties ignore snow, and being surprised when their tanks arrive.
+- Charging deep on the second turn and being cut off when the weather clears.
+- Playing a slow, passive game after the power. It bought you two turns. Use them.
+- On a team: snowing on your own allies without warning. Snow slows them too.
+
+## Playing against Olaf
+
+- **Hurt him early.** He is average until Winter Fury. Take what you can before day 12.
+- **When Winter Fury is close, get safe.** Pull back to properties and roads, tighten the wall, and
+  keep units near each other and near repairs. Losing 2 HP everywhere hurts. Losing the army in
+  the turn after is what loses the game.
+- **Keep air units close to their support.** In snow a copter cannot outrun an Anti-Air.
+- **Stay on roads.** Units on roads keep their movement.
+- **Bait the Blizzard.** Making him spend 3 stars on a Blizzard that achieves little pushes Winter
+  Fury back and raises its price.
+- **Punish the turn after.** Once the snow ends he is average again with an army that is often
+  overextended and a meter that starts from zero.

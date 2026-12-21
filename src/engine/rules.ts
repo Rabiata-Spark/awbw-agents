@@ -373,7 +373,8 @@ function startTurn(s: GameState, events: string[]): void {
       while (steps > 0 && s.funds[p] < steps * U.cost / 10) steps--;
       if (steps > 0) {
         s.funds[p] -= steps * U.cost / 10;
-        u.hp = d + steps >= 10 ? 100 : u.hp + steps * 10;
+        // AWBW repairs exactly 10 HP per step and does not round up to a whole displayed HP.
+        u.hp = Math.min(100, u.hp + steps * 10);
       }
     } else if (U.burn && (U.air || U.sea)) {
       u.fuel -= U.burn;

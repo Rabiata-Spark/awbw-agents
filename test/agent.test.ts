@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -324,4 +324,23 @@ test('skills are loaded into the instructions; missing ones are reported, not fa
   assert.match(agent.system, /Md\.Tank: cost 16000, move 5 \(treads\), direct, ammo 8/);
   assert.match(agent.system, /Capture early\./);
   assert.equal(buildSystemPrompt(config(), ''), buildSystemPrompt(config(), ''), 'the instructions are stable, so providers can cache them');
+});
+
+test('the skills in this repository load for every CO, with usable front matter', () => {
+  for (const name of ['co', 'andy', 'olaf', 'max', 'teammates']) {
+    const raw = readFileSync(join('skills', name, 'SKILL.md'), 'utf8');
+    const front = /^---\n([\s\S]*?)\n---\n/.exec(raw.replace(/\r\n/g, '\n'));
+    assert.ok(front, name + ' has front matter');
+    assert.match(front[1], new RegExp('^name: ' + name + '$', 'm'));
+    assert.match(front[1], /^description: .{80,}$/m, name + ' has a description that says when to use it');
+  }
+  for (const co of ['Andy', 'Olaf', 'Max']) {
+    const agent = createAgent(config({ co }), scriptedProvider(() => callReply('end_turn')));
+    assert.deepEqual(agent.missingSkills, [], co + ' finds its skills');
+    assert.match(agent.system, /<skill name="co">/);
+    assert.match(agent.system, new RegExp('<skill name="' + co.toLowerCase() + '">\\n# ' + co));
+    assert.ok(!agent.system.includes('description:'), 'front matter is not sent to the model');
+  }
+  const team = createAgent(config({ skills: ['co', 'andy', 'teammates'] }), scriptedProvider(() => callReply('end_turn')));
+  assert.match(team.system, /<skill name="teammates">/);
 });

@@ -12,11 +12,14 @@ moves, guided by skills that teach general play, individual COs and team play.
 - An [agent harness](docs/agents.md): a model plays through tools the engine checks, with adapters
   for Claude, OpenAI and Gemini. It runs offline against the built-in bot. **No adapter has been
   run against a live model API yet.**
+- Five [skills](skills/README.md): general play (`co`), `andy`, `olaf`, `max`, and `teammates`.
+  They are based on AWBW's data and a study of high-level games, described in
+  [docs/skills-research.md](docs/skills-research.md). **Whether they make agents play better has
+  not been measured yet.**
 - The code that reads an AWBW game page and sends moves in the site's own format, played end to
   end in a live casual game by the built-in bot.
 
-Not built yet: agents signing in to AWBW, and the skills themselves. See the
-[roadmap](docs/roadmap.md).
+Not built yet: agents signing in to AWBW, and team games. See the [roadmap](docs/roadmap.md).
 
 This project is unofficial. It is not affiliated with or endorsed by AWBW, Nintendo or
 Intelligent Systems.
@@ -44,8 +47,8 @@ first. In short:
 | `src/userscript` | A userscript that plays the heuristic bot's turn on an AWBW game page. |
 | `src/sparring` | An offline practice board to play the heuristic bot in a browser. |
 | `src/cli` | Command-line tools: run an agent, plan moves for a dumped position, check a replay, and a bot-vs-bot arena. |
-| `skills` | Where the CO, Andy, Olaf, Max and Teammates skills will live. |
-| `docs` | Roadmap, how an agent plays, how the AWBW game page works, how the rules are verified, and rules for running bots. |
+| `skills` | The CO, Andy, Olaf, Max and Teammates skills: what agents are trained on, readable as guides. |
+| `docs` | Roadmap, how an agent plays, where the skills come from, how the AWBW game page works, how the rules are verified, and rules for running bots. |
 
 ## Getting started
 

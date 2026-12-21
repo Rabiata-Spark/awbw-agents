@@ -62,23 +62,25 @@ Still to do:
 - Measure what a game costs with each provider.
 - Play through AWBW instead of the local engine (needs Phase 2).
 
-## Phase 4 — Research and the CO skill
+## Phases 4 and 5 — The CO, Andy, Olaf and Max skills (first version done)
 
-- Research rules, lore and strategy from written guides, community discussion and public replays
-  of strong players.
-- Write the CO skill as a curriculum from basics to expert: economy and capture order, unit
-  matchups, positioning and walls, indirects, tempo, first-turn advantage, reading maps, endgames.
-- Written in original words, with no copied guide text or game art.
+- Research: AWBW's own data, the community wiki, and a turn-by-turn study of 16 Global League
+  games. Recorded in [skills-research.md](skills-research.md).
+- `skills/co`: general play from the capture phase to closing out a game, with measured timings.
+- `skills/andy`, `skills/olaf`, `skills/max`: how each CO changes the way you play, when to use
+  each power, mistakes, and how to play against them.
 
-## Phase 5 — Andy, Olaf and Max skills
+Still to do:
 
-- Each covers the CO's strengths and weaknesses, power timing, preferred units, matchups and
-  common mistakes. Each builds on the CO skill and repeats none of it.
+- Measure whether agents with the skills beat agents without them, and revise accordingly.
+- Study more games per CO; the current sample is four to six player-games each.
 
-## Phase 6 — Teammates skill and team play
+## Phase 6 — Teammates skill and team play (skill done, play not started)
 
-- Roles and fronts, covering a teammate's captures, power coordination, and a shared channel so
-  agents on one team agree a plan each turn.
+- `skills/teammates` is written, but from reasoning: team play on AWBW is barely documented and
+  no team game has been studied.
+- Still to do: games with more than two players in the engine, the team rules the skill could not
+  confirm, and a shared channel so agents on one team agree a plan each turn.
 
 ## Phase 7 — Proof and release
 

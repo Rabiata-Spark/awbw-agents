@@ -12,6 +12,9 @@ what happens on its turn, what each provider needs, and what has and has not bee
    illegal call changes nothing and returns the reason, so the model can try something else.
 3. **End.** The turn ends when the model calls `end_turn`.
 
+An agent's instructions are its role, a rules reference generated from the engine's data, and its
+skills: by default the general `co` skill and the skill for its own CO, about 7,000 tokens in all.
+
 The model keeps no memory between turns except its note. Each turn is a fresh conversation, which
 keeps the cost of a turn from growing as the game goes on.
 
