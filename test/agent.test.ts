@@ -253,14 +253,15 @@ test('OpenAI adapter: Responses API shape, with the output replayed for stateles
   const [a, b] = calls;
   assert.equal(a.url, 'https://api.openai.com/v1/responses');
   assert.equal(a.headers.Authorization, 'Bearer ' + FAKE_KEY);
-  assert.equal(a.body.instructions, 'RULES');
+  assert.equal(a.body.instructions, undefined, 'instructions go in the input, where they are cached');
   assert.equal(a.body.store, false);
   assert.deepEqual(a.body.include, ['reasoning.encrypted_content']);
   assert.equal(a.body.max_output_tokens, 4000);
   assert.deepEqual(a.body.reasoning, { effort: 'low' });
   assert.deepEqual(a.body.tools[2], { type: 'function', name: 'move', description: TOOLS[2].description, parameters: TOOLS[2].parameters });
-  assert.deepEqual(a.body.input, [{ role: 'user', content: 'Your turn.' }]);
-  assert.deepEqual(b.body.input, [{ role: 'user', content: 'Your turn.' }, reasoning, call, { type: 'function_call_output', call_id: 'call_9', output: 'ok' }]);
+  const start = [{ role: 'developer', content: 'RULES' }, { role: 'user', content: 'Your turn.' }];
+  assert.deepEqual(a.body.input, start);
+  assert.deepEqual(b.body.input, [...start, reasoning, call, { type: 'function_call_output', call_id: 'call_9', output: 'ok' }]);
 
   const failing = fakeFetch([{ error: { message: 'bad key' } }], 401);
   await assert.rejects(openaiProvider('gpt-test', { apiKey: 'k', fetch: failing.fetch }).start({ system: '', tools: [], maxOutputTokens: 1 }).send({ text: 'x' }), /OpenAI API error 401/);

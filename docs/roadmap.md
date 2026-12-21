@@ -58,7 +58,7 @@ Done, and described in [agents.md](agents.md):
 
 Still to do:
 
-- Run each adapter against its live API and fix what that turns up.
+- Run the Claude and Gemini adapters against their live APIs (OpenAI is done).
 - Measure what a game costs with each provider.
 - Play through AWBW instead of the local engine (needs Phase 2).
 

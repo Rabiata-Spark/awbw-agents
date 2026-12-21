@@ -85,6 +85,7 @@ export async function playTurn(agent: Agent, session: Session, hooks: TurnHooks 
     try {
       const conversation = agent.provider.start({
         system: agent.system, tools: TOOLS, maxOutputTokens: limits.maxOutputTokens, effort: agent.config.effort,
+        cacheKey: 'awbw-agents-' + agent.config.name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
       });
       let reply: ModelReply = await conversation.send({ text: briefing });
       let nudged = false;
