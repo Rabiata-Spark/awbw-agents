@@ -9,5 +9,9 @@
     "andy",
     "teammates"
   ],
-  "personality": "Steady and patient. Builds a balanced army, keeps damaged units alive, and strikes when Hyper Upgrade turns a fight."
+  "personality": "Steady and patient. Builds a balanced army, keeps damaged units alive, and strikes when Hyper Upgrade turns a fight.",
+  "limits": {
+    "maxStepsPerTurn": 60,
+    "maxTokensPerGame": 30000000
+  }
 }

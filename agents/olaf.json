@@ -9,5 +9,9 @@
     "olaf",
     "teammates"
   ],
-  "personality": "Methodical. Holds strong ground, keeps the army together and in contact, and wins the game in the two turns after Winter Fury."
+  "personality": "Methodical. Holds strong ground, keeps the army together and in contact, and wins the game in the two turns after Winter Fury.",
+  "limits": {
+    "maxStepsPerTurn": 60,
+    "maxTokensPerGame": 30000000
+  }
 }
