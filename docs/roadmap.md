@@ -45,14 +45,22 @@ Still to do:
   from a browser tab that a person signed in to.
 - **Done when** an agent plays a full casual game unattended.
 
-## Phase 3 — The agent harness
+## Phase 3 — The agent harness (in progress)
 
-- One config file per agent: name, account, CO, provider and model, skills, personality.
+Done, and described in [agents.md](agents.md):
+
+- One config file per agent: name, CO, provider and model, skills, personality, limits.
 - Adapters for the Claude, OpenAI and Gemini APIs behind one interface.
-- Turn loop: read the board, let the model plan with tools and skills, check every action with
-  the engine before sending, and fall back to the heuristic bot when the model fails or goes over
-  budget.
-- Per-agent spending caps and a log of each turn's reasoning.
+- Turn loop: brief the model, run the tools it calls, check every action with the engine, and
+  hand the turn to the heuristic bot when the model fails or reaches a limit.
+- Per-turn and per-game limits, and a report of every turn.
+- Offline play against the heuristic bot, with a keyless dry run.
+
+Still to do:
+
+- Run each adapter against its live API and fix what that turns up.
+- Measure what a game costs with each provider.
+- Play through AWBW instead of the local engine (needs Phase 2).
 
 ## Phase 4 — Research and the CO skill
 

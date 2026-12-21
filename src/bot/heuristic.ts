@@ -46,6 +46,8 @@ interface Ctx {
   dm: (key: string, mt: number, sources: number[]) => number[];
   /** Capturing unit tile -> the property it is heading for. */
   assigned: Map<number, number>;
+  /** Where each player's home is: their HQ, or failing that their properties, or their units. */
+  home: number[][];
 }
 
 function makeCtx(s: GameState, cfg: Level): Ctx {
@@ -73,7 +75,13 @@ function makeCtx(s: GameState, cfg: Level): Ctx {
     if (!m) { m = distMap(s, mt, sources); maps.set(k, m); }
     return m;
   };
-  const ctx: Ctx = { s, cfg, me, en, n, mine, enemies, cover, dm, assigned: new Map() };
+  // Not every map has an HQ for each side (some use labs), so a home is never assumed.
+  const home = [0, 1].map(p => {
+    if (s.map.hq[p] >= 0) return [s.map.hq[p]];
+    const props = s.owner.flatMap((o, i) => (o === p && TERRAIN[s.terrain[i]].prop ? [i] : []));
+    return props.length ? props : p === me ? mine : enemies;
+  });
+  const ctx: Ctx = { s, cfg, me, en, n, mine, enemies, cover, dm, assigned: new Map(), home };
   assignCaptures(ctx);
   return ctx;
 }
@@ -107,10 +115,9 @@ function assignCaptures(ctx: Ctx): void {
 /** Distance-to-goal map for the unit standing on idx. */
 function goalMap(ctx: Ctx, idx: number): number[] {
   const { s, me, en } = ctx, u = s.units[idx]!, U = UNITS[u.type];
-  const enemyHq = s.map.hq[en], myHq = s.map.hq[me];
   if (U.capture) {
     const p = ctx.assigned.get(idx);
-    return p !== undefined ? ctx.dm('p' + p + '_', U.mt, [p]) : ctx.dm('ehq', U.mt, [enemyHq]);
+    return p !== undefined ? ctx.dm('p' + p + '_', U.mt, [p]) : ctx.dm('ehq', U.mt, ctx.home[en]);
   }
   if (dispHp(u) <= 3) {
     const want = U.domain, homes: number[] = [];
@@ -122,7 +129,7 @@ function goalMap(ctx: Ctx, idx: number): number[] {
   const prey = ctx.enemies.filter(i => baseDamage(u.type, s.units[i]!.type, u.ammo) > 0);
   if (prey.length) return ctx.dm('prey' + u.type + '_', U.mt, prey);
   const onlyAir = DMG[u.type][0] === 0;
-  return onlyAir ? ctx.dm('mhq', U.mt, [myHq]) : ctx.dm('ehq', U.mt, [enemyHq]);
+  return onlyAir ? ctx.dm('mhq', U.mt, ctx.home[me]) : ctx.dm('ehq', U.mt, ctx.home[en]);
 }
 
 /** Expected value lost on the enemy's next turn if this unit ends on tile t. */
@@ -200,13 +207,14 @@ function chooseBuild(ctx: Ctx): Action | null {
   const { s, cfg, me, en } = ctx;
   const funds = s.funds[me], inc = income(s, me);
   const bases: number[] = [], airports: number[] = [];
-  const toFront = ctx.dm('ehq', TREADS, [s.map.hq[en]]);
+  const toFront = ctx.dm('ehq', TREADS, ctx.home[en]);
   for (let i = 0; i < ctx.n; i++) {
     if (!buildOptions(s, i).length) continue;
     if (s.terrain[i] === T.AIRPORT) airports.push(i);
     else if (s.terrain[i] === T.BASE) bases.push(i);
   }
-  bases.sort((a, b) => toFront[a] - toFront[b]);
+  const front = (tile: number) => (toFront[tile] === Infinity ? 1e6 : toFront[tile]);
+  bases.sort((a, b) => front(a) - front(b));
   if (!bases.length && !airports.length) return null;
 
   const count = new Array<number>(UNITS.length).fill(0);

@@ -4,12 +4,19 @@ An agent harness for [Advance Wars By Web](https://awbw.amarriner.com) (AWBW). E
 bot account with a chosen CO and a chosen model (Claude, OpenAI or Gemini). The model decides the
 moves, guided by skills that teach general play, individual COs and team play.
 
-**Status: Phase 1 of 7, in progress.** The foundation works: a rules engine built on data read
-from AWBW and [checked against real games and AWBW's own calculator](docs/rules-verification.md),
-with Andy, Olaf and Max, their powers and weather; a model-free heuristic bot; and the code that
-reads an AWBW game page and sends moves in the site's own format. That path has been played end
-to end in a live casual game. Model-driven agents, account management and the skills are not
-built yet. See the [roadmap](docs/roadmap.md).
+**Status: early.** What works today:
+
+- A rules engine built on data read from AWBW and
+  [checked against real games and AWBW's own calculator](docs/rules-verification.md), with Andy,
+  Olaf and Max, their powers and weather.
+- An [agent harness](docs/agents.md): a model plays through tools the engine checks, with adapters
+  for Claude, OpenAI and Gemini. It runs offline against the built-in bot. **No adapter has been
+  run against a live model API yet.**
+- The code that reads an AWBW game page and sends moves in the site's own format, played end to
+  end in a live casual game by the built-in bot.
+
+Not built yet: agents signing in to AWBW, and the skills themselves. See the
+[roadmap](docs/roadmap.md).
 
 This project is unofficial. It is not affiliated with or endorsed by AWBW, Nintendo or
 Intelligent Systems.
@@ -30,13 +37,15 @@ first. In short:
 | Path | What it is |
 | --- | --- |
 | `src/engine` | Rules engine: movement, damage, ammo, capture, income, repairs, fuel, weather, COs and powers, for all 25 units. |
-| `src/bot` | The heuristic bot. It will be the agents' fallback and the baseline they must beat. |
+| `src/agent` | The agent harness: model providers, the tools a model plays through, and the turn loop. |
+| `agents` | One JSON file per agent: its CO, model, skills and limits. |
+| `src/bot` | The heuristic bot: the agents' fallback, and the baseline they must beat. |
 | `src/awbw` | Translation between an AWBW game page and the engine, in both directions, and the replay checker. |
 | `src/userscript` | A userscript that plays the heuristic bot's turn on an AWBW game page. |
 | `src/sparring` | An offline practice board to play the heuristic bot in a browser. |
-| `src/cli` | Command-line tools: plan moves for a dumped position, check a replay, and a bot-vs-bot arena. |
+| `src/cli` | Command-line tools: run an agent, plan moves for a dumped position, check a replay, and a bot-vs-bot arena. |
 | `skills` | Where the CO, Andy, Olaf, Max and Teammates skills will live. |
-| `docs` | Roadmap, how the AWBW game page works, how the rules are verified, and rules for running bots. |
+| `docs` | Roadmap, how an agent plays, how the AWBW game page works, how the rules are verified, and rules for running bots. |
 
 ## Getting started
 
@@ -46,10 +55,14 @@ Requires Node 20 or later.
 npm install
 npm test          # engine, bot and AWBW translation tests
 npm run build     # writes dist/play.html and dist/awbw-connector.user.js
+npm run agent -- agents/demo.scripted.json   # dry run of the agent harness: no key, no cost
 npm run arena     # heuristic bot against itself
 npm run check-replay -- replay.json   # compare the engine with a recorded AWBW game
 ```
 
+- **Run an agent:** copy an example from `agents/`, put your API key in `.env` (see
+  `.env.example`), and run `npm run agent -- agents/your-agent.json --verbose`. Read
+  [docs/agents.md](docs/agents.md) first: it covers cost limits and what each provider stores.
 - **Practice offline:** open `dist/play.html` in a browser.
 - **Play on AWBW:** install `dist/awbw-connector.user.js` in a userscript manager, open a casual
   game as your bot account, and use *Preview* before *Play turn*. Keep the tab visible while it

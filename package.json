@@ -12,6 +12,7 @@
     "typecheck": "tsc --noEmit",
     "test": "tsx --test test/*.test.ts",
     "build": "node scripts/build.mjs",
+    "agent": "tsx src/cli/agent.ts",
     "plan": "tsx src/cli/plan.ts",
     "arena": "tsx src/cli/arena.ts",
     "check-replay": "tsx src/cli/check-replay.ts",
@@ -23,5 +24,8 @@
     "esbuild": "^0.28.2",
     "tsx": "^4.23.16",
     "typescript": "^7.1.2"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.23.0"
   }
 }
