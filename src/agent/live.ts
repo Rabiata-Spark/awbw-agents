@@ -72,6 +72,8 @@ export class LiveSession implements GameSession {
   }
 
   get name(): string { return this.page.name; }
+  /** This account's player id on AWBW. */
+  get playerId(): number | string { return this.ids.pids[this.me]; }
   /** This account's CO in the game, as AWBW has it. */
   get co(): string { return this.state.co[this.me].name; }
 

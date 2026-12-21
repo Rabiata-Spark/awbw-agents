@@ -84,6 +84,13 @@ const SOCKET = 'wss://awbw.amarriner.com/node/game/';
 const AGENT = 'awbw-bot-client/0.1 (labelled automated account)';
 const sleep = (ms: number) => new Promise<void>(r => setTimeout(r, ms));
 
+/** The kinds of result the server sends back for each action it is sent. */
+const ANSWERS: Record<string, string[]> = {
+  Move: ['Move'], Build: ['Build'], Power: ['Power'],
+  Capt: ['Capt', 'Move', 'GameOver'], Fire: ['Fire', 'Move', 'GameOver'],
+  End: ['NextTurn', 'GameOver'], Resign: ['Resign', 'Elimination', 'GameOver'],
+};
+
 export class AwbwClient implements AwbwConnection {
   private cookies = new Map<string, string>();
   private lastRequest = 0;
@@ -184,11 +191,11 @@ export class AwbwClient implements AwbwConnection {
         if (!data || typeof data !== 'object') return;
         const reply = data as Record<string, unknown>;
         if (reply.err) { cleanup(); reject(new Error('AWBW refused the action: ' + String(reply.message ?? 'no reason given'))); return; }
-        // The server also sends notices to everyone in the game (who is watching, notifications).
-        // Only an answer that carries an action result ends the wait.
-        const entries = Object.values(reply).filter((v): v is Record<string, unknown> => !!v && typeof v === 'object' && 'action' in v);
-        const results = entries.filter(e => !['JoinRoom', 'LeaveRoom', 'ActivityUpdate', 'Notification', 'Ping'].includes(String(e.action)));
-        if (!results.length) return;
+        // The server also sends notices to everyone in the game (who is watching, a paused timer,
+        // notifications). Only a message that carries the result of this action ends the wait.
+        const results = Object.values(reply).filter((v): v is Record<string, unknown> => !!v && typeof v === 'object' && 'action' in v);
+        const wanted = ANSWERS[message.action] ?? [message.action];
+        if (!results.some(e => wanted.includes(String(e.action)))) return;
         cleanup();
         resolve(results);
       };

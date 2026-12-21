@@ -3,6 +3,7 @@
 //   npm run play -- agents/max.json --game 1783000            play every turn until the game ends
 //   npm run play -- agents/max.json --game 1783000 --once     play one turn (or report whose turn it is) and stop
 //   npm run play -- agents/max.json --game 1783000 --join     join a game that is waiting for players, then stop
+//   npm run play -- agents/max.json --game 1783000 --resign   resign from the game, then stop (cannot be undone)
 //
 // The account comes from .env: an agent whose "account" is "max" (the default is its name) signs
 // in with AWBW_MAX_USERNAME and AWBW_MAX_PASSWORD. Model keys come from .env too.
@@ -67,6 +68,30 @@ if (/^(GL |live league|live queue)|tournament|league/i.test(session.name)) {
 }
 if (session.co.toLowerCase() !== config.co.toLowerCase()) {
   fail('The account joined this game as ' + session.co + ', but ' + config.name + ' is set up to play ' + config.co + '.');
+}
+
+if (args.includes('--resign')) {
+  // AWBW asks for the account's password again to confirm a resignation. It goes straight from
+  // the environment into the message and is never logged. In games with more than two players
+  // AWBW may only take a resignation on the player's own turn, so this waits for it if refused.
+  for (;;) {
+    const s = session.state;
+    if (session.ended || s.winner !== null) { console.log(stamp() + ' The game is already over; nothing to resign.'); break; }
+    if (!s.alive[session.me]) { console.log(stamp() + ' ' + config.name + ' is already out of the game.'); break; }
+    try {
+      await client.send(gameId, { action: 'Resign', password: password!, playerID: session.playerId });
+      console.log(stamp() + ' ' + config.name + ' has resigned from game ' + gameId + '.');
+      break;
+    } catch (e) {
+      const why = e instanceof Error ? e.message : String(e);
+      if (s.turn === session.me || once) fail(config.name + ' could not resign: ' + why);
+      console.log(stamp() + ' Not accepted yet (' + why + '). Waiting for ' + config.name + '\'s turn (now player ' + (s.turn + 1) + ', day ' + s.day + ')…');
+      await sleep(pollMs);
+      await session.refresh().catch(() => undefined);
+    }
+  }
+  client.close();
+  process.exit(0);
 }
 
 const agent = createAgent(config, createProvider(config, session));
