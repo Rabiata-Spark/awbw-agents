@@ -1,0 +1,131 @@
+/* Command Post. A map table and a tray of unit counters.
+   Chart-paper ground, navy ink, and the four army colours used only to say who is who. */
+:root {
+  --paper: #e3ebe7;
+  --sheet: #f6f9f7;
+  --ink: #16222d;
+  --ink-soft: #4b5b66;
+  --rule: #b7c6c1;
+  --grid: #cdd9d4;
+  --alert: #b3261e;
+  --os: #e0602a; --bm: #2d69d6; --ge: #2e9150; --yc: #c98f0a;
+  --display: "Big Shoulders Display", "Arial Narrow", "Helvetica Neue", sans-serif;
+  --body: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  --data: "DM Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html { background: var(--paper); color: var(--ink); font: 16px/1.5 var(--body); }
+body {
+  margin: 0; min-height: 100vh;
+  /* The survey grid that runs under everything, as on a map sheet. */
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 32px 32px; background-position: -1px -1px;
+}
+h1, h2, h3 { font-family: var(--display); font-weight: 900; letter-spacing: 0.01em; line-height: 1; margin: 0; text-transform: uppercase; }
+h2 { font-size: 2.1rem; }
+h3 { font-size: 1.15rem; font-weight: 700; letter-spacing: 0.06em; color: var(--ink-soft); }
+code, .data { font-family: var(--data); font-size: 0.86em; }
+button, input, select, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--bm); outline-offset: 2px; }
+
+/* ---- masthead ---- */
+.masthead { display: flex; align-items: flex-end; gap: 28px; padding: 18px 28px 0; border-bottom: 2px solid var(--ink); background: var(--paper); }
+.wordmark { font-size: 2.6rem; padding-bottom: 10px; }
+.views { display: flex; gap: 2px; }
+.views button { border: 2px solid var(--ink); border-bottom: 0; background: transparent; padding: 8px 16px 9px; cursor: pointer; font-family: var(--display); font-weight: 700; font-size: 1.1rem; letter-spacing: 0.05em; text-transform: uppercase; }
+.views button[aria-current="page"] { background: var(--ink); color: var(--sheet); }
+.spend { margin: 0 0 10px auto; font-family: var(--data); font-size: 0.85rem; color: var(--ink-soft); }
+
+/* ---- layout ---- */
+.view { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 24px; padding: 24px 28px 48px; align-items: start; }
+.view[hidden] { display: none; }
+.field { background: var(--sheet); border: 2px solid var(--ink); padding: 22px 24px 26px; min-height: 320px; }
+.field.wide { grid-column: 1 / -1; max-width: 980px; }
+.lede { max-width: 62ch; margin: 10px 0 18px; }
+.fine { color: var(--ink-soft); font-size: 0.9rem; max-width: 70ch; }
+.empty { color: var(--ink-soft); max-width: 46ch; }
+
+/* ---- the tray of unit counters ---- */
+.chits, .plain-list { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 8px; }
+.chit-row { display: grid; grid-template-columns: 64px 1fr; gap: 12px; align-items: center; width: 100%; text-align: left; padding: 8px; border: 2px solid transparent; background: transparent; cursor: pointer; }
+.chit-row[aria-current="true"] { border-color: var(--ink); background: var(--sheet); }
+.chit-row:hover { background: var(--sheet); }
+/* A cardboard counter: army colour, one clipped corner, the CO's initials punched in. */
+.chit { --army: var(--ink-soft); width: 64px; height: 64px; background: var(--army); color: #fff; display: grid; grid-template-rows: 1fr auto; padding: 5px 6px 4px; clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.35); position: relative; }
+.chit b { font: 900 2rem/0.95 var(--display); letter-spacing: 0.02em; align-self: center; }
+.chit i { font: 500 0.62rem/1 var(--data); font-style: normal; opacity: 0.95; }
+.chit.playing::after { content: ""; position: absolute; left: 6px; right: 18px; top: 4px; height: 3px; background: #fff; animation: sweep 1.6s ease-in-out infinite; }
+@keyframes sweep { 0%, 100% { transform: scaleX(0.15); transform-origin: left; } 50% { transform: scaleX(1); transform-origin: left; } }
+@media (prefers-reduced-motion: reduce) { .chit.playing::after { animation: none; } }
+.chit-name { font-family: var(--display); font-weight: 900; font-size: 1.5rem; line-height: 1; text-transform: uppercase; }
+.chit-meta { font-family: var(--data); font-size: 0.74rem; color: var(--ink-soft); margin-top: 3px; overflow-wrap: anywhere; }
+.plain-list button { width: 100%; text-align: left; background: transparent; border: 2px solid transparent; padding: 8px 10px; cursor: pointer; font-family: var(--display); font-weight: 700; font-size: 1.3rem; text-transform: uppercase; }
+.plain-list button[aria-current="true"] { border-color: var(--ink); background: var(--sheet); }
+
+/* ---- buttons and fields ---- */
+.primary, .ghost, .danger { border: 2px solid var(--ink); padding: 8px 16px; cursor: pointer; font-weight: 700; background: var(--sheet); }
+.primary { background: var(--ink); color: var(--sheet); }
+.danger { border-color: var(--alert); color: var(--alert); }
+button:disabled { opacity: 0.45; cursor: not-allowed; }
+input, select, textarea { width: 100%; border: 2px solid var(--ink); background: #fff; padding: 7px 9px; border-radius: 0; }
+label { display: grid; gap: 4px; font-weight: 700; font-size: 0.9rem; }
+label small { font-weight: 400; color: var(--ink-soft); }
+.error { color: var(--alert); font-weight: 700; margin: 10px 0 0; min-height: 1.3em; }
+.actions { display: flex; gap: 10px; align-items: center; margin-top: 16px; flex-wrap: wrap; }
+.spacer { flex: 1; }
+
+/* ---- the selected agent ---- */
+.field-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; margin-bottom: 4px; }
+.status { font-family: var(--data); font-size: 0.9rem; color: var(--ink-soft); }
+.warn { border-left: 6px solid var(--yc); background: #fbf3d9; padding: 8px 12px; margin: 12px 0; max-width: 70ch; }
+.orders { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; margin: 16px 0 20px; padding: 14px; border: 2px dashed var(--rule); }
+.orders label { width: 190px; }
+/* The map gets the full width of the sheet; the logs sit beside it only on a very wide screen. */
+.table-and-side { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; align-items: start; }
+@media (min-width: 1500px) { .table-and-side { grid-template-columns: minmax(0, 1.35fr) minmax(360px, 1fr); } }
+.map-table { border: 2px solid var(--ink); background: #fff; padding: 6px; overflow: auto; }
+.map-table canvas { display: block; image-rendering: pixelated; }
+.map-caption { font-family: var(--data); font-size: 0.78rem; color: var(--ink-soft); margin: 6px 0 0; }
+.tabs { display: flex; gap: 2px; border-bottom: 2px solid var(--ink); }
+.tabs button { border: 2px solid var(--ink); border-bottom: 0; background: transparent; padding: 5px 12px; cursor: pointer; font-family: var(--display); font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; }
+.tabs button[aria-selected="true"] { background: var(--ink); color: var(--sheet); }
+.pane { border: 2px solid var(--ink); border-top: 0; background: #fff; padding: 12px 14px; max-height: 420px; overflow: auto; }
+.log { margin: 0; font: 0.78rem/1.55 var(--data); white-space: pre-wrap; overflow-wrap: anywhere; }
+.dispatch { border-left: 6px solid var(--army, var(--ink-soft)); padding: 4px 0 4px 10px; margin: 0 0 12px; }
+.dispatch header { font-family: var(--data); font-size: 0.74rem; color: var(--ink-soft); }
+.ledger { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
+.ledger th, .ledger td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--rule); vertical-align: middle; }
+.ledger th { font-family: var(--display); font-size: 1rem; letter-spacing: 0.05em; text-transform: uppercase; border-bottom: 2px solid var(--ink); }
+.ledger td.num, .ledger th.num { text-align: right; font-family: var(--data); }
+.ledger form { display: flex; gap: 8px; }
+.set { font-family: var(--data); font-size: 0.8rem; padding: 2px 8px; border: 2px solid var(--ge); color: var(--ge); }
+.set.no { border-color: var(--rule); color: var(--ink-soft); }
+.bar { display: inline-block; height: 10px; background: var(--ink); vertical-align: middle; }
+.bar.cached { background: var(--rule); }
+
+/* ---- skills ---- */
+.prose { max-width: 78ch; }
+.prose h2 { margin: 26px 0 8px; font-size: 1.7rem; }
+.prose h1 { font-size: 2.4rem; margin-bottom: 12px; }
+.prose p, .prose li { max-width: 68ch; }
+.prose pre { font: 0.78rem/1.5 var(--data); overflow: auto; background: #fff; border: 1px solid var(--rule); padding: 10px; }
+
+/* ---- dialogs ---- */
+dialog { border: 2px solid var(--ink); background: var(--sheet); padding: 24px 26px; width: min(720px, 94vw); color: var(--ink); }
+dialog::backdrop { background: rgba(22, 34, 45, 0.55); }
+dialog h2 { margin-bottom: 16px; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 18px; margin-bottom: 14px; }
+fieldset { border: 2px dashed var(--rule); margin: 0 0 14px; padding: 10px 14px; }
+legend { font-weight: 700; font-size: 0.9rem; padding: 0 6px; }
+.boxes { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+.boxes label { display: flex; align-items: center; gap: 6px; font-weight: 400; }
+.boxes input { width: auto; }
+#gate { width: min(380px, 94vw); }
+
+@media (max-width: 900px) {
+  .view { grid-template-columns: 1fr; padding: 16px; }
+  .grid2 { grid-template-columns: 1fr; }
+  .masthead { flex-wrap: wrap; padding: 14px 16px 0; gap: 10px 18px; }
+  .wordmark { font-size: 2rem; padding-bottom: 4px; }
+  .spend { margin-left: 0; }
+}

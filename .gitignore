@@ -17,3 +17,10 @@ accounts.json
 # Positions dumped from live games while working.
 snapshot.json
 dyn.json
+
+# Each agent's notes and token counts for the games it is playing.
+.agent-state/
+
+# Downloaded AWBW replays and summaries for the strategy study (hold player names).
+study-data/
+

@@ -8,7 +8,7 @@
 // tile) and plays the one that gains most over standing still. When no unit is left, it builds.
 import {
   CAPTURE_MAX, DMG, T, TERRAIN, TREADS, UNITS,
-  baseDamage, buildOptions, calcDamage, canCapture, canUsePower, dispHp, dist, distMap, income, isIndirect, rangeOf, reach, targetsFrom,
+  allied, baseDamage, buildOptions, calcDamage, canCapture, canUsePower, dispHp, dist, distMap, income, isIndirect, rangeOf, reach, targetsFrom,
 } from '../engine';
 import type { Action, GameState, Unit, UnitAction } from '../engine';
 
@@ -36,9 +36,9 @@ interface Ctx {
   s: GameState;
   cfg: Level;
   me: number;
-  en: number;
   n: number;
   mine: number[];
+  /** Tiles of enemy units. Team mates' units are in neither list. */
   enemies: number[];
   /** Per enemy: the tiles it can hit on its next turn. */
   cover: Uint8Array[];
@@ -46,16 +46,20 @@ interface Ctx {
   dm: (key: string, mt: number, sources: number[]) => number[];
   /** Capturing unit tile -> the property it is heading for. */
   assigned: Map<number, number>;
-  /** Where each player's home is: their HQ, or failing that their properties, or their units. */
-  home: number[][];
+  /** Where my home is: my HQ, or failing that my properties, or my units. */
+  home: number[];
+  /** The same for every enemy still in the game, together. */
+  enemyHome: number[];
 }
 
 function makeCtx(s: GameState, cfg: Level): Ctx {
-  const me = s.turn, en = 1 - me, n = s.w * s.h;
+  const me = s.turn, n = s.w * s.h;
   const mine: number[] = [], enemies: number[] = [];
   for (let i = 0; i < n; i++) {
     const u = s.units[i];
-    if (u) (u.owner === me ? mine : enemies).push(i);
+    if (!u) continue;
+    if (u.owner === me) mine.push(i);
+    else if (!allied(s, u.owner, me)) enemies.push(i);
   }
   const cover = enemies.map(i => {
     const u = s.units[i]!, c = new Uint8Array(n);
@@ -76,12 +80,17 @@ function makeCtx(s: GameState, cfg: Level): Ctx {
     return m;
   };
   // Not every map has an HQ for each side (some use labs), so a home is never assumed.
-  const home = [0, 1].map(p => {
-    if (s.map.hq[p] >= 0) return [s.map.hq[p]];
-    const props = s.owner.flatMap((o, i) => (o === p && TERRAIN[s.terrain[i]].prop ? [i] : []));
-    return props.length ? props : p === me ? mine : enemies;
-  });
-  const ctx: Ctx = { s, cfg, me, en, n, mine, enemies, cover, dm, assigned: new Map(), home };
+  const homeOf = (p: number): number[] => {
+    // The HQ, while that player still holds it.
+    const hq = s.terrain.findIndex((t, i) => t === T.HQ && s.owner[i] === p);
+    if (hq >= 0) return [hq];
+    return s.owner.flatMap((o, i) => (o === p && TERRAIN[s.terrain[i]].prop ? [i] : []));
+  };
+  const foes = s.alive.flatMap((alive, p) => (alive && !allied(s, p, me) ? [p] : []));
+  let home = homeOf(me), enemyHome = foes.flatMap(homeOf);
+  if (!home.length) home = mine;
+  if (!enemyHome.length) enemyHome = enemies;
+  const ctx: Ctx = { s, cfg, me, n, mine, enemies, cover, dm, assigned: new Map(), home, enemyHome };
   assignCaptures(ctx);
   return ctx;
 }
@@ -92,7 +101,7 @@ function assignCaptures(ctx: Ctx): void {
   const capturers = ctx.mine.filter(i => UNITS[s.units[i]!.type].capture);
   const props: number[] = [];
   for (let i = 0; i < ctx.n; i++) {
-    if (!TERRAIN[s.terrain[i]].prop || s.owner[i] === me) continue;
+    if (!TERRAIN[s.terrain[i]].prop || (s.owner[i] >= 0 && s.alive[s.owner[i]] && allied(s, s.owner[i], me))) continue;
     const o = s.units[i];
     if (o && o.owner === me && !UNITS[o.type].capture) continue;
     props.push(i);
@@ -114,10 +123,10 @@ function assignCaptures(ctx: Ctx): void {
 
 /** Distance-to-goal map for the unit standing on idx. */
 function goalMap(ctx: Ctx, idx: number): number[] {
-  const { s, me, en } = ctx, u = s.units[idx]!, U = UNITS[u.type];
+  const { s, me } = ctx, u = s.units[idx]!, U = UNITS[u.type];
   if (U.capture) {
     const p = ctx.assigned.get(idx);
-    return p !== undefined ? ctx.dm('p' + p + '_', U.mt, [p]) : ctx.dm('ehq', U.mt, ctx.home[en]);
+    return p !== undefined ? ctx.dm('p' + p + '_', U.mt, [p]) : ctx.dm('ehq', U.mt, ctx.enemyHome);
   }
   if (dispHp(u) <= 3) {
     const want = U.domain, homes: number[] = [];
@@ -129,7 +138,7 @@ function goalMap(ctx: Ctx, idx: number): number[] {
   const prey = ctx.enemies.filter(i => baseDamage(u.type, s.units[i]!.type, u.ammo) > 0);
   if (prey.length) return ctx.dm('prey' + u.type + '_', U.mt, prey);
   const onlyAir = DMG[u.type][0] === 0;
-  return onlyAir ? ctx.dm('mhq', U.mt, ctx.home[me]) : ctx.dm('ehq', U.mt, ctx.home[en]);
+  return onlyAir ? ctx.dm('mhq', U.mt, ctx.home) : ctx.dm('ehq', U.mt, ctx.enemyHome);
 }
 
 /** Expected value lost on the enemy's next turn if this unit ends on tile t. */
@@ -204,10 +213,10 @@ function bestForUnit(ctx: Ctx, idx: number): { action: UnitAction; gain: number 
 }
 
 function chooseBuild(ctx: Ctx): Action | null {
-  const { s, cfg, me, en } = ctx;
+  const { s, cfg, me } = ctx;
   const funds = s.funds[me], inc = income(s, me);
   const bases: number[] = [], airports: number[] = [];
-  const toFront = ctx.dm('ehq', TREADS, ctx.home[en]);
+  const toFront = ctx.dm('ehq', TREADS, ctx.enemyHome);
   for (let i = 0; i < ctx.n; i++) {
     if (!buildOptions(s, i).length) continue;
     if (s.terrain[i] === T.AIRPORT) airports.push(i);
@@ -221,7 +230,7 @@ function chooseBuild(ctx: Ctx): Action | null {
   for (const i of ctx.mine) count[s.units[i]!.type]++;
   const capturers = count[0] + count[1];
   let propsLeft = 0;
-  for (let i = 0; i < ctx.n; i++) if (TERRAIN[s.terrain[i]].prop && s.owner[i] !== me) propsLeft++;
+  for (let i = 0; i < ctx.n; i++) if (TERRAIN[s.terrain[i]].prop && (s.owner[i] < 0 || !allied(s, s.owner[i], me))) propsLeft++;
   const banned = (t: number) => !!(s.banned && s.banned.has(t));
   const infantry: Action | null = bases.length && funds >= 1000 && !banned(0) ? { type: 'build', at: bases[0], unit: 0 } : null;
   const needInfantry = infantry !== null && capturers < Math.min(5, 2 + propsLeft / 3);

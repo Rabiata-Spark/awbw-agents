@@ -2,11 +2,12 @@
 // make a bad call but never an illegal move: it gets the reason back as text and can try again.
 import {
   CAPTURE_MAX, TERRAIN, UNIT, UNITS,
-  baseDamage, buildOptions, calcDamage, canCapture, canUsePower, dispHp, dist, isIndirect, rangeOf, reach, targetsFrom,
+  allied, baseDamage, buildOptions, calcDamage, canCapture, canUsePower, dispHp, dist, isIndirect, rangeOf, reach, targetsFrom,
 } from '../engine';
 import type { Action, GameState, Unit } from '../engine';
-import type { Session } from './session';
+import type { GameSession as Session } from './session';
 import type { ToolDef } from './types';
+import { MESSAGE_LIMIT } from './teamchat';
 import { at, describeBoard, tileRanges } from './view';
 
 const integer = (description: string) => ({ type: 'integer', description });
@@ -39,6 +40,9 @@ export const TOOLS: ToolDef[] = [
   tool('note', 'Saves a short note to yourself. You start every turn with no memory of the last one except these notes, so record the plan you want to carry on with.', {
     text: { type: 'string', description: 'The note, up to 600 characters. It replaces your previous note.' },
   }),
+  tool('tell_team', 'Leaves a short message for your team mates, who read it at the start of their next turn. Only works in a team game. Use it once, before you end your turn, to say what they cannot see from the board: which enemy units you want destroyed, which property is yours to take, whether you will use a power next turn, and what you need from them.', {
+    text: { type: 'string', description: 'The message, up to ' + MESSAGE_LIMIT + ' characters. Give coordinates as (x,y).' },
+  }),
   tool('end_turn', 'Ends your turn. Units you have not moved stay where they are.'),
 ];
 
@@ -64,7 +68,7 @@ function describeOptions(session: Session, me: number, id: number): ToolOutcome 
   const s = session.state, from = session.tileOf(id);
   const u = from === undefined ? null : s.units[from];
   if (!u || from === undefined) return fail('There is no unit #' + id + '.');
-  if (u.owner !== me) return fail('#' + id + ' is an enemy unit.');
+  if (u.owner !== me) return fail('#' + id + ' is not your unit.');
   const U = UNITS[u.type], hp = dispHp(u);
   const lines = ['#' + id + ' ' + U.name + ' at ' + at(s, from) + ', hp ' + hp + ', fuel ' + u.fuel + (U.ammo ? ', ammo ' + u.ammo : '') + '.'];
   if (u.moved) return { text: lines[0] + ' It has already acted this turn.' };
@@ -126,12 +130,20 @@ function int(input: Record<string, unknown>, key: string): number | null {
 }
 
 /** Runs one tool call for the player `me`. */
-export function runTool(session: Session, me: number, name: string, input: Record<string, unknown>): ToolOutcome {
+export async function runTool(session: Session, me: number, name: string, input: Record<string, unknown>): Promise<ToolOutcome> {
   const s = session.state;
   if (name === 'look') return { text: describeBoard(session, me) };
   if (name === 'note') {
     const text = typeof input.text === 'string' ? input.text.trim().slice(0, 600) : '';
     return text ? { text: 'Noted.', note: text } : fail('The note is empty.');
+  }
+  if (name === 'tell_team') {
+    const text = typeof input.text === 'string' ? input.text.trim() : '';
+    if (!text) return fail('The message is empty.');
+    const channel = session.teamChannel(me);
+    if (!channel) return fail('You have no team mates in this game, so there is nobody to tell.');
+    channel.post(me, s.day, text);
+    return { text: 'Message left for your team.' + (text.length > MESSAGE_LIMIT ? ' It was cut to ' + MESSAGE_LIMIT + ' characters.' : '') };
   }
   if (name === 'unit_options') {
     const id = int(input, 'unit');
@@ -140,8 +152,8 @@ export function runTool(session: Session, me: number, name: string, input: Recor
   if (s.winner !== null) return fail('The game is over.');
   if (s.turn !== me) return fail('It is not your turn.');
 
-  const done = (action: Action, text: (events: string[]) => string): ToolOutcome => {
-    const result = session.apply(action);
+  const done = async (action: Action, text: (events: string[]) => string): Promise<ToolOutcome> => {
+    const result = await session.apply(action);
     return result.ok ? { text: text(result.events), ended: action.type === 'end' } : fail(result.error ?? 'That is not possible.');
   };
 
@@ -171,7 +183,7 @@ export function runTool(session: Session, me: number, name: string, input: Recor
     const from = session.tileOf(id);
     const u = from === undefined ? null : s.units[from];
     if (!u || from === undefined) return fail('There is no unit #' + id + '.');
-    if (u.owner !== me) return fail('#' + id + ' is an enemy unit.');
+    if (u.owner !== me) return fail('#' + id + ' is not your unit' + (allied(s, u.owner, me) ? ': it belongs to your team mate, who commands it.' : '.'));
     if (u.moved) return fail('#' + id + ' has already acted this turn.');
     if (x < 0 || y < 0 || x >= s.w || y >= s.h) return fail('(' + x + ',' + y + ') is off the map.');
     const to = y * s.w + x, who = '#' + id + ' ' + UNITS[u.type].name;
@@ -179,11 +191,12 @@ export function runTool(session: Session, me: number, name: string, input: Recor
     if (reach(s, from)[to] < 0) return fail(who + ' cannot reach ' + at(s, to) + ' this turn. Call unit_options to see where it can go.');
 
     if (name === 'move') {
-      return done({ type: 'unit', from, to, act: 'wait' }, () => who + (to === from ? ' stays at ' : ' moved to ') + at(s, to) + '.');
+      // In fog a move can be cut short by a unit nobody saw; then the session's own account is the true one.
+      return done({ type: 'unit', from, to, act: 'wait' }, events => events.find(e => e.includes('hidden enemy')) ?? who + (to === from ? ' stays at ' : ' moved to ') + at(s, to) + '.');
     }
     if (name === 'capture') {
       if (!UNITS[u.type].capture) return fail('Only Infantry and Mech can capture.');
-      if (!canCapture(s, u, to)) return fail('There is nothing to capture at ' + at(s, to) + '.');
+      if (!canCapture(s, u, to)) return fail('There is nothing to capture at ' + at(s, to) + (s.owner[to] >= 0 && s.owner[to] !== me && allied(s, s.owner[to], me) ? ': that property is your team mate\'s.' : '.'));
       return done({ type: 'unit', from, to, act: 'capture' }, events => events.join(' '));
     }
     const targetId = int(input, 'target');
@@ -191,6 +204,7 @@ export function runTool(session: Session, me: number, name: string, input: Recor
     const e = target === undefined ? null : s.units[target];
     if (!e || target === undefined) return fail('There is no unit #' + String(input.target) + '.');
     if (e.owner === me) return fail('#' + targetId + ' is your own unit.');
+    if (allied(s, e.owner, me)) return fail('#' + targetId + ' belongs to your team mate.');
     if (isIndirect(u.type) && to !== from) return fail(who + ' is an indirect unit: it cannot move and attack in the same turn.');
     if (!baseDamage(u.type, e.type, u.ammo)) return fail(who + ' cannot damage a ' + UNITS[e.type].name + (UNITS[u.type].ammo && !u.ammo ? ' (it is out of ammo)' : '') + '.');
     if (!targetsFrom(s, u.type, me, to, u.ammo).includes(target)) {
@@ -198,9 +212,13 @@ export function runTool(session: Session, me: number, name: string, input: Recor
       return fail('#' + targetId + ' is ' + dist(s, to, target) + ' tiles from ' + at(s, to) + '; ' + who + ' attacks at ' + (lo === hi ? lo : lo + '-' + hi) + '.');
     }
     return done({ type: 'unit', from, to, act: 'attack', target }, events => {
-      const mine = s.units[to] === u ? who + ' now hp ' + dispHp(u) : who + ' was destroyed';
-      const theirs = s.units[target] === e ? '#' + targetId + ' now hp ' + dispHp(e) : '#' + targetId + ' was destroyed';
-      return events.join(' ') + ' ' + mine + '; ' + theirs + '.';
+      // Look both units up again by number: the position has changed, and in a live game the
+      // unit objects are replaced with what AWBW reports.
+      const after = (unitId: number, label: string) => {
+        const tile = session.tileOf(unitId), unit = tile === undefined ? null : s.units[tile];
+        return unit ? label + ' now hp ' + dispHp(unit) : label + ' was destroyed';
+      };
+      return events.join(' ') + ' ' + after(id, who) + '; ' + after(targetId!, '#' + targetId) + '.';
     });
   }
   return fail('There is no tool called "' + name + '".');

@@ -34,16 +34,27 @@ Still to do:
 - Games with more than two players, and teams.
 - **Done when** the engine reproduces real AWBW replays with those COs, move for move.
 
-## Phase 2 — Connecting to AWBW
+## Phase 2 — Connecting to AWBW (in progress)
 
-- Account manager: the user adds an account once; the password is kept in the operating system's
-  credential store, never in the repository and never shown to a model.
-- Game reader, action sender and turn watcher, built on the message format in
-  [awbw-protocol.md](awbw-protocol.md).
-- Polite by design: a slow request rate and one connection per game.
-- **Open question:** signing in from the harness is unproven. So far moves have only been sent
-  from a browser tab that a person signed in to.
-- **Done when** an agent plays a full casual game unattended.
+Done:
+
+- Sign-in from the harness with an account from `.env`, never shown to a model. Run against AWBW.
+- A check that the account is labelled as a bot on AWBW, and a refusal to play league, live-queue
+  and tournament games.
+- Game reader, action sender and turn watcher (`npm run play`), built on the message format in
+  [awbw-protocol.md](awbw-protocol.md). One page read per turn, spaced requests.
+
+- Games with more than two players, teams and fog of war: the rules engine handles turn order,
+  team mates, eliminations and vision, and live play handles moves stopped by hidden units.
+- Three agents have played the first day of a real four-player team game with fog.
+
+Still to do:
+
+- Play a full casual game unattended and fix what it turns up.
+- Wait for a turn by listening on the game socket instead of re-reading the game page.
+- Let team mates talk to each other. Today they share only what the board shows.
+- Keep passwords in the operating system's credential store instead of `.env`.
+- Joining password-protected games, and creating games.
 
 ## Phase 3 — The agent harness (in progress)
 
@@ -58,27 +69,29 @@ Done, and described in [agents.md](agents.md):
 
 Still to do:
 
-- Run each adapter against its live API and fix what that turns up.
+- Run the Claude and Gemini adapters against their live APIs (OpenAI is done).
 - Measure what a game costs with each provider.
 - Play through AWBW instead of the local engine (needs Phase 2).
 
-## Phase 4 — Research and the CO skill
+## Phases 4 and 5 — The CO, Andy, Olaf and Max skills (first version done)
 
-- Research rules, lore and strategy from written guides, community discussion and public replays
-  of strong players.
-- Write the CO skill as a curriculum from basics to expert: economy and capture order, unit
-  matchups, positioning and walls, indirects, tempo, first-turn advantage, reading maps, endgames.
-- Written in original words, with no copied guide text or game art.
+- Research: AWBW's own data, the community wiki, and a turn-by-turn study of 16 Global League
+  games. Recorded in [skills-research.md](skills-research.md).
+- `skills/co`: general play from the capture phase to closing out a game, with measured timings.
+- `skills/andy`, `skills/olaf`, `skills/max`: how each CO changes the way you play, when to use
+  each power, mistakes, and how to play against them.
 
-## Phase 5 — Andy, Olaf and Max skills
+Still to do:
 
-- Each covers the CO's strengths and weaknesses, power timing, preferred units, matchups and
-  common mistakes. Each builds on the CO skill and repeats none of it.
+- Measure whether agents with the skills beat agents without them, and revise accordingly.
+- Study more games per CO; the current sample is four to six player-games each.
 
-## Phase 6 — Teammates skill and team play
+## Phase 6 — Teammates skill and team play (skill done, play not started)
 
-- Roles and fronts, covering a teammate's captures, power coordination, and a shared channel so
-  agents on one team agree a plan each turn.
+- `skills/teammates` is written, but from reasoning: team play on AWBW is barely documented and
+  no team game has been studied.
+- Still to do: games with more than two players in the engine, the team rules the skill could not
+  confirm, and a shared channel so agents on one team agree a plan each turn.
 
 ## Phase 7 — Proof and release
 

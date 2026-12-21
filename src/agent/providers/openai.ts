@@ -1,8 +1,8 @@
 // OpenAI, through the Responses API (POST /v1/responses), which its current models require for
 // tool calling.
 //
-// Written from OpenAI's documentation in December 2026 and tested against recorded shapes only:
-// it has not been run against the live API. The conversation is kept on this side and resent each
+// Written from OpenAI's documentation and run against the live API in December 2026 (gpt-6.2-sol).
+// The conversation is kept on this side and resent each
 // step with `store: false`, so nothing is retained by OpenAI beyond the request; reasoning items
 // come back encrypted and are replayed unchanged, as the docs require for stateless use.
 import { parseArguments } from '../types';
@@ -43,8 +43,10 @@ export function openaiProvider(model: string, options: { apiKey?: string; fetch?
       const doFetch = options.fetch ?? (globalThis.fetch as unknown as Fetch);
       const url = (options.baseUrl ?? 'https://api.openai.com/v1') + '/responses';
       const tools = o.tools.map(t => ({ type: 'function', name: t.name, description: t.description, parameters: t.parameters }));
-      // Everything exchanged so far, in the API's own item format.
-      const items: unknown[] = [];
+      // Everything exchanged so far, in the API's own item format. The instructions go first as a
+      // developer message, not in the top-level `instructions` field: measured on the live API, the
+      // field is never served from the prompt cache, while a leading message is cached almost entirely.
+      const items: unknown[] = [{ role: 'developer', content: o.system }];
 
       return {
         async send(input: TurnInput): Promise<ModelReply> {
@@ -56,13 +58,14 @@ export function openaiProvider(model: string, options: { apiKey?: string; fetch?
             headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + apiKey },
             body: JSON.stringify({
               model,
-              instructions: o.system,
               input: items,
               tools,
               store: false,
               include: ['reasoning.encrypted_content'],
               max_output_tokens: o.maxOutputTokens,
               ...(o.effort ? { reasoning: { effort: o.effort } } : {}),
+              // Sends this agent's requests to the same cache, so the instructions are not billed in full each time.
+              ...(o.cacheKey ? { prompt_cache_key: o.cacheKey } : {}),
             }),
           });
           const raw = await res.text();

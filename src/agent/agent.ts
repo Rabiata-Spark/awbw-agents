@@ -6,12 +6,12 @@
 import { nextAction } from '../bot/heuristic';
 import type { AgentConfig } from './config';
 import { buildSystemPrompt } from './prompt';
-import type { Session } from './session';
+import type { GameSession as Session } from './session';
 import { loadSkills } from './skills';
 import { TOOLS, runTool } from './tools';
 import { NO_USAGE, addUsage } from './types';
 import type { ModelProvider, ModelReply, ToolResult, Usage } from './types';
-import { describeBoard } from './view';
+import { describeBoard, playerName } from './view';
 
 export interface Agent {
   config: AgentConfig;
@@ -72,9 +72,12 @@ export async function playTurn(agent: Agent, session: Session, hooks: TurnHooks 
   const myTurn = () => s.winner === null && s.turn === me;
 
   const news = session.takeNews(me);
+  const mail = session.teamChannel(me)?.unread(me) ?? [];
   const briefing = [
     agent.note ? 'Your note from last turn:\n' + agent.note : 'This is your first turn; you have no note yet.',
     news.length ? 'Since your last turn:\n' + news.map(n => '- ' + n).join('\n') : '',
+    // What team mates wrote is another player's view, not an order: the agent weighs it.
+    mail.length ? 'Messages from your team mates (their view of the game, for you to weigh):\n' + mail.map(m => '- ' + playerName(s, m.from) + ', day ' + m.day + ': ' + m.text.replace(/\s+/g, ' ')).join('\n') : '',
     describeBoard(session, me),
     'It is your turn.',
   ].filter(Boolean).join('\n\n');
@@ -85,6 +88,7 @@ export async function playTurn(agent: Agent, session: Session, hooks: TurnHooks 
     try {
       const conversation = agent.provider.start({
         system: agent.system, tools: TOOLS, maxOutputTokens: limits.maxOutputTokens, effort: agent.config.effort,
+        cacheKey: 'awbw-agents-' + agent.config.name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
       });
       let reply: ModelReply = await conversation.send({ text: briefing });
       let nudged = false;
@@ -96,7 +100,7 @@ export async function playTurn(agent: Agent, session: Session, hooks: TurnHooks 
 
         const results: ToolResult[] = [];
         for (const call of reply.toolCalls) {
-          const outcome = runTool(session, me, call.name, call.input);
+          const outcome = await runTool(session, me, call.name, call.input);
           results.push({ id: call.id, name: call.name, text: outcome.text, isError: outcome.isError });
           hooks.onTool?.(call.name, call.input, outcome.text, !!outcome.isError);
           if (outcome.note !== undefined) agent.note = outcome.note;
@@ -132,7 +136,7 @@ export async function playTurn(agent: Agent, session: Session, hooks: TurnHooks 
   } else {
     // Finish the turn with the built-in bot so the game always moves on.
     for (let guard = 0; myTurn() && guard < 500; guard++) {
-      if (!session.apply(nextAction(s, agent.config.fallback)).ok) session.apply({ type: 'end' });
+      if (!(await session.apply(nextAction(s, agent.config.fallback))).ok) await session.apply({ type: 'end' });
       report.fallbackActions++;
     }
   }

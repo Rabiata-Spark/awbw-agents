@@ -1,0 +1,11 @@
+{
+  "note": "US dollars per million tokens at standard rates: input, cached input, output. Cache-write charges are not included, so real bills run higher.",
+  "models": {
+    "gpt-6.2-sol": [2.0, 0.10, 10.0],
+    "gpt-6.1-terra": [1.0, 0.05, 5.0],
+    "gpt-6-luna": [0.10, 0.01, 0.50],
+    "claude-opus-5-5": [4.0, 0.20, 20.0],
+    "claude-sonnet-5-5": [2.0, 0.10, 10.0],
+    "claude-haiku-5-5": [0.10, 0.01, 0.50]
+  }
+}

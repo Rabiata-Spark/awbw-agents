@@ -123,3 +123,15 @@ test('a player who has not built yet is not routed for having no units', () => {
   applyAction(s, { type: 'end' });
   assert.equal(s.winner, null);
 });
+
+test('repairs add exactly 2 HP and do not round up', () => {
+  const map = finishMap(2, 1, [T.CITY, T.CITY], [0, 0]);
+  const tank = (at: number, hp: number) => ({ at, type: UNIT['Tank'], owner: 0, hp, fuel: 20, ammo: 1, moved: false });
+  const s = makeState(map, { funds: [3000, 0], turn: 1, day: 3, units: [tank(0, 75), tank(1, 12)] });
+  applyAction(s, { type: 'end' });
+  assert.equal(s.units[0]!.hp, 95, '75 becomes 95, not 100');
+  assert.equal(s.units[1]!.hp, 32);
+  assert.equal(s.units[0]!.fuel, 70, 'and the unit is resupplied');
+  assert.equal(s.units[0]!.ammo, 9);
+  assert.equal(s.funds[0], 3000 + 2000 - 2 * 1400, 'each repair of 2 HP costs a fifth of the unit');
+});

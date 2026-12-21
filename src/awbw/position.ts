@@ -5,7 +5,7 @@
 //
 // AWBW has no public API. These shapes were learned by inspecting the game page and confirmed in a
 // live casual game; see docs/awbw-protocol.md. They can change whenever the site changes.
-import { CAPTURE_MAX, STAR_INCREASE, STAR_VALUE, T, UNIT, UNITS, coInfo, finishMap, makeState, pathTo, xy } from '../engine';
+import { CAPTURE_MAX, STAR_INCREASE, STAR_VALUE, T, TERRAIN, UNIT, UNITS, coInfo, finishMap, makeState, pathTo, xy } from '../engine';
 import type { Action, GameState, PowerState, UnitPlacement, Weather } from '../engine';
 
 export interface PageUnit {
@@ -14,9 +14,10 @@ export interface PageUnit {
   units_name: string;
   units_x: number;
   units_y: number;
-  units_hit_points: number;
-  units_fuel: number;
-  units_ammo?: number;
+  /** Numbers, except that in fog the page may hide an enemy unit's details behind a '?'. */
+  units_hit_points: number | string;
+  units_fuel: number | string;
+  units_ammo?: number | string;
   units_moved: number | string;
   units_carried?: string;
 }
@@ -32,6 +33,12 @@ export interface PagePlayer {
   players_order: number;
   players_funds: number | string;
   users_username?: string;
+  /** 'Y' once the player is out of the game. */
+  players_eliminated?: string;
+  /** The player's team, a letter, in a team game. */
+  players_team?: string | null;
+  /** Funds the player receives each day, as far as the viewer can see. */
+  players_income?: number | string;
   co_name?: string;
   /** The power meter. Power values on the page are funds of damage times ten. */
   players_co_power?: number | string;
@@ -91,9 +98,7 @@ function terrainType(name: string): number | null {
 /** Mirrors a game page into an engine state, or lists why this game cannot be played. */
 export function readPosition(page: PageData): Position {
   const problems: string[] = [];
-  if (page.playerKeys.length !== 2) problems.push('Only 2-player games are supported (this one has ' + page.playerKeys.length + ').');
-  if (page.gameFog === 'Y') problems.push('Fog of war is not supported.');
-  if (problems.length) return { problems };
+  if (page.playerKeys.length < 2) return { problems: ['The game has fewer than two players.'] };
 
   const pids = page.playerKeys.slice().sort((a, b) => page.playersInfo[a].players_order - page.playersInfo[b].players_order);
   const side = (pid: number | string) => pids.findIndex(p => String(p) === String(pid));
@@ -116,6 +121,7 @@ export function readPosition(page: PageData): Position {
     }
   }
 
+  const known = (v: number | string | undefined): number | undefined => (v === undefined || v === '' || Number.isNaN(Number(v)) ? undefined : Number(v));
   const units: UnitPlacement[] = [], unsupported = new Set<string>();
   for (const u of Object.values(page.unitsInfo)) {
     if (!u || u.units_carried === 'Y') continue;
@@ -124,8 +130,10 @@ export function readPosition(page: PageData): Position {
     const at = u.units_y * w + u.units_x;
     ids.unit[at] = u.units_id;
     units.push({
-      at, type, owner: side(u.units_players_id), fuel: u.units_fuel, ammo: u.units_ammo, moved: Number(u.units_moved) === 1,
-      hp: Math.max(1, Math.min(100, Math.round(u.units_hit_points * 10))),
+      at, type, owner: side(u.units_players_id), moved: Number(u.units_moved) === 1,
+      // What fog hides about an enemy unit is assumed to be full.
+      fuel: known(u.units_fuel) ?? UNITS[type].fuel, ammo: known(u.units_ammo),
+      hp: Math.max(1, Math.min(100, Math.round((known(u.units_hit_points) ?? 10) * 10))),
     });
   }
   if (unsupported.size) problems.push('Unknown units are on the board: ' + [...unsupported].join(', ') + '.');
@@ -154,9 +162,20 @@ export function readPosition(page: PageData): Position {
   });
   const code = page.gameWeather?.code;
   const weather: Weather = code === 'R' || code === 'S' ? code : 'C';
+  // Teams are letters on the page. A game without teams gives every player their own.
+  const letters = players.map((p, i) => p.players_team || '#' + i);
+  const teams = letters.map(l => letters.indexOf(l));
+  // What one income property pays, worked out from a player whose income and properties are both in view.
+  let fundsPerProperty = 1000;
+  for (const p of [mover, ...pids.keys()]) {
+    const paying = owner.filter((o, i) => o === p && TERRAIN[terrain[i]].income).length;
+    const perProperty = Number(players[p]?.players_income) / paying;
+    if (paying && Number.isInteger(perProperty) && perProperty > 0) { fundsPerProperty = perProperty; break; }
+  }
   const map = finishMap(w, h, terrain, owner, 'AWBW game');
   const state = makeState(map, {
     units, captures, banned, day: Number(page.gameDay), turn: mover, cos, powerUses, weather,
+    teams, fundsPerProperty, fog: page.gameFog === 'Y', alive: players.map(p => p.players_eliminated !== 'Y'),
     meter: players.map(p => (Number(p.players_co_power) || 0) / 10),
     power: players.map((p): PowerState => (p.players_co_power_on === 'Y' || p.players_co_power_on === 'S' ? p.players_co_power_on : 'N')),
     funds: pids.map(p => Number(page.playersInfo[p].players_funds) || 0),
@@ -172,7 +191,7 @@ export type WireMessage = Record<string, unknown> & { action: string };
  * no message for that, and silently ignores a Move with an empty path.
  */
 export function toWire(state: GameState, ids: PageIds, a: Action, genericUnits: PageData['genericUnits']): WireMessage | null {
-  const me = ids.pids[state.turn], foe = ids.pids[1 - state.turn];
+  const me = ids.pids[state.turn];
   if (a.type === 'end') return { action: 'End', playerID: me };
   if (a.type === 'power') return { action: 'Power', coName: state.co[state.turn].name, coPower: a.kind === 'cop' ? 'Y' : 'S', playerID: me };
   if (a.type === 'build') {
@@ -184,7 +203,7 @@ export function toWire(state: GameState, ids: PageIds, a: Action, genericUnits: 
   const path = staying ? [] : pathTo(state, a.from, a.to) ?? [];
   const unitID = ids.unit[a.from];
   if (a.act === 'attack') {
-    return { action: 'Fire', attacker: { playerID: me, unitID, path }, defender: { playerID: foe, unitID: ids.unit[a.target!] } };
+    return { action: 'Fire', attacker: { playerID: me, unitID, path }, defender: { playerID: ids.pids[state.units[a.target!]!.owner], unitID: ids.unit[a.target!] } };
   }
   return { action: a.act === 'capture' ? 'Capt' : 'Move', playerID: me, unitID, path };
 }

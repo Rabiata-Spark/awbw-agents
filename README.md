@@ -12,11 +12,16 @@ moves, guided by skills that teach general play, individual COs and team play.
 - An [agent harness](docs/agents.md): a model plays through tools the engine checks, with adapters
   for Claude, OpenAI and Gemini. It runs offline against the built-in bot. **No adapter has been
   run against a live model API yet.**
-- The code that reads an AWBW game page and sends moves in the site's own format, played end to
-  end in a live casual game by the built-in bot.
+- Five [skills](skills/README.md): general play (`co`), `andy`, `olaf`, `max`, and `teammates`.
+  They are based on AWBW's data and a study of high-level games, described in
+  [docs/skills-research.md](docs/skills-research.md). **Whether they make agents play better has
+  not been measured yet.**
+- Playing on AWBW: an agent signs in with its own labelled bot account and plays a casual game
+  (`npm run play`), including team games, games with more than two players and fog of war.
+  Three agents have played the opening day of a real four-player team game; **no agent has
+  finished a real game yet.** The built-in bot has, through the userscript.
 
-Not built yet: agents signing in to AWBW, and the skills themselves. See the
-[roadmap](docs/roadmap.md).
+Not built yet: agents on a team talking to each other. See the [roadmap](docs/roadmap.md).
 
 This project is unofficial. It is not affiliated with or endorsed by AWBW, Nintendo or
 Intelligent Systems.
@@ -40,12 +45,14 @@ first. In short:
 | `src/agent` | The agent harness: model providers, the tools a model plays through, and the turn loop. |
 | `agents` | One JSON file per agent: its CO, model, skills and limits. |
 | `src/bot` | The heuristic bot: the agents' fallback, and the baseline they must beat. |
-| `src/awbw` | Translation between an AWBW game page and the engine, in both directions, and the replay checker. |
+| `src/app` | Command Post, the web app for running and watching agents. See [docs/app.md](docs/app.md). |
+| `src/study` | Tools that download finished AWBW games and turn them into statistics. |
+| `src/awbw` | The AWBW client (sign in, read a game, send moves), translation between a game page and the engine, and the replay checker. |
 | `src/userscript` | A userscript that plays the heuristic bot's turn on an AWBW game page. |
 | `src/sparring` | An offline practice board to play the heuristic bot in a browser. |
 | `src/cli` | Command-line tools: run an agent, plan moves for a dumped position, check a replay, and a bot-vs-bot arena. |
-| `skills` | Where the CO, Andy, Olaf, Max and Teammates skills will live. |
-| `docs` | Roadmap, how an agent plays, how the AWBW game page works, how the rules are verified, and rules for running bots. |
+| `skills` | The CO, Andy, Olaf, Max and Teammates skills: what agents are trained on, readable as guides. |
+| `docs` | Roadmap, how an agent plays, where the skills come from, how the AWBW game page works, how the rules are verified, and rules for running bots. |
 
 ## Getting started
 
@@ -56,6 +63,8 @@ npm install
 npm test          # engine, bot and AWBW translation tests
 npm run build     # writes dist/play.html and dist/awbw-connector.user.js
 npm run agent -- agents/demo.scripted.json   # dry run of the agent harness: no key, no cost
+npm run play -- agents/max.json --game <id>  # play a real casual game on AWBW as a bot account
+npm run app                                  # Command Post: run and watch your agents in a browser
 npm run arena     # heuristic bot against itself
 npm run check-replay -- replay.json   # compare the engine with a recorded AWBW game
 ```

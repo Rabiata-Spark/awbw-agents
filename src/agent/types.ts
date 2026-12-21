@@ -57,6 +57,8 @@ export interface ConversationOptions {
   maxOutputTokens: number;
   /** How hard the model should think, where the provider supports it. */
   effort?: Effort;
+  /** A stable label for this agent, which providers can use to route requests to a warm prompt cache. */
+  cacheKey?: string;
 }
 
 /** What is sent to the model on one step: new text, the results of its tool calls, or both. */

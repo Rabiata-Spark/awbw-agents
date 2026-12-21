@@ -45,7 +45,7 @@ for (let g = 1; g <= games; g++) {
   const s = session.state;
   let fallbackTurns = 0, turns = 0;
   while (s.winner === null && s.day <= dayLimit) {
-    if (s.turn !== side) { session.apply(nextAction(s, opponent)); continue; }
+    if (s.turn !== side) { session.applyNow(nextAction(s, opponent)); continue; }
     const report = await playTurn(agent, session, {
       onTool: verbose ? (name, input, result, isError) => console.log('    ' + (isError ? '✗ ' : '  ') + name + ' ' + JSON.stringify(input) + (isError ? ' -> ' + result : '')) : undefined,
     });

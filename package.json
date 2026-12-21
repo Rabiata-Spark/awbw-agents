@@ -13,11 +13,16 @@
     "test": "tsx --test test/*.test.ts",
     "build": "node scripts/build.mjs",
     "agent": "tsx src/cli/agent.ts",
+    "play": "tsx src/cli/play.ts",
     "plan": "tsx src/cli/plan.ts",
     "arena": "tsx src/cli/arena.ts",
     "check-replay": "tsx src/cli/check-replay.ts",
     "check-secrets": "node scripts/check-secrets.mjs --all",
-    "prepare": "node scripts/setup-hooks.mjs"
+    "prepare": "node scripts/setup-hooks.mjs",
+    "study:fetch": "tsx src/study/fetch.ts",
+    "study:summarise": "tsx src/study/summarise-all.ts",
+    "study:aggregate": "tsx src/study/aggregate.ts",
+    "app": "tsx src/app/server.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

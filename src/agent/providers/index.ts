@@ -1,5 +1,5 @@
 import type { AgentConfig } from '../config';
-import type { Session } from '../session';
+import type { GameSession as Session } from '../session';
 import type { ModelProvider } from '../types';
 import { anthropicProvider } from './anthropic';
 import { geminiProvider } from './gemini';
