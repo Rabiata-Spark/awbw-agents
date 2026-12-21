@@ -5,8 +5,8 @@
 //
 // AWBW has no public API. These shapes were learned by inspecting the game page and confirmed in a
 // live casual game; see docs/awbw-protocol.md. They can change whenever the site changes.
-import { CAPTURE_MAX, T, UNIT, UNITS, finishMap, makeState, pathTo, xy } from '../engine';
-import type { Action, GameState, UnitPlacement } from '../engine';
+import { CAPTURE_MAX, STAR_INCREASE, STAR_VALUE, T, UNIT, UNITS, coInfo, finishMap, makeState, pathTo, xy } from '../engine';
+import type { Action, GameState, PowerState, UnitPlacement, Weather } from '../engine';
 
 export interface PageUnit {
   units_id: number;
@@ -32,6 +32,17 @@ export interface PagePlayer {
   players_order: number;
   players_funds: number | string;
   users_username?: string;
+  co_name?: string;
+  /** The power meter. Power values on the page are funds of damage times ten. */
+  players_co_power?: number | string;
+  /** 'N', 'Y' (CO power active) or 'S' (super CO power active). */
+  players_co_power_on?: string;
+  /** What the two powers cost this player now. */
+  players_co_max_power?: number | string;
+  players_co_max_spower?: number | string;
+  /** What they cost before any use. */
+  co_max_power?: number | string;
+  co_max_spower?: number | string;
 }
 
 /** The game variables an AWBW game page keeps in its global scope. */
@@ -53,6 +64,7 @@ export interface PageData {
   banUnits: string[] | Record<string, unknown> | null;
   /** Unit names that need an owned lab, on maps where that rule applies. */
   labUnits?: Record<string, unknown> | null;
+  gameWeather?: { code: string } | null;
 }
 
 /** AWBW ids for the things on the board, keyed by tile index. */
@@ -129,9 +141,24 @@ export function readPosition(page: PageData): Position {
     const needsLab = !!(page.labUnits && page.labUnits[U.name]) && !hasLab;
     if (isBanned || needsLab || !page.genericUnits[U.name] || U.noBuild) banned.add(t);
   });
+  // The page counts power in funds of damage times ten, and a star as nine thousand funds.
+  const PAGE_STAR = STAR_VALUE * 10;
+  const players = pids.map(p => page.playersInfo[p]);
+  const cos = players.map(p => {
+    const cop = Number(p.co_max_power), scop = Number(p.co_max_spower);
+    return coInfo(p.co_name, cop ? Math.round(cop / PAGE_STAR) : undefined, scop ? Math.round(scop / PAGE_STAR) : undefined);
+  });
+  const powerUses = players.map(p => {
+    const base = Number(p.co_max_power), now = Number(p.players_co_max_power);
+    return base && now ? Math.max(0, Math.round((now / base - 1) / STAR_INCREASE)) : 0;
+  });
+  const code = page.gameWeather?.code;
+  const weather: Weather = code === 'R' || code === 'S' ? code : 'C';
   const map = finishMap(w, h, terrain, owner, 'AWBW game');
   const state = makeState(map, {
-    units, captures, banned, day: Number(page.gameDay), turn: mover,
+    units, captures, banned, day: Number(page.gameDay), turn: mover, cos, powerUses, weather,
+    meter: players.map(p => (Number(p.players_co_power) || 0) / 10),
+    power: players.map((p): PowerState => (p.players_co_power_on === 'Y' || p.players_co_power_on === 'S' ? p.players_co_power_on : 'N')),
     funds: pids.map(p => Number(page.playersInfo[p].players_funds) || 0),
   });
   return { state, ids };
@@ -147,6 +174,7 @@ export type WireMessage = Record<string, unknown> & { action: string };
 export function toWire(state: GameState, ids: PageIds, a: Action, genericUnits: PageData['genericUnits']): WireMessage | null {
   const me = ids.pids[state.turn], foe = ids.pids[1 - state.turn];
   if (a.type === 'end') return { action: 'End', playerID: me };
+  if (a.type === 'power') return { action: 'Power', coName: state.co[state.turn].name, coPower: a.kind === 'cop' ? 'Y' : 'S', playerID: me };
   if (a.type === 'build') {
     return { action: 'Build', playerID: me, unitID: genericUnits[UNITS[a.unit].name]?.units_id ?? UNITS[a.unit].awbwId, buildingID: ids.building[a.at] };
   }
@@ -165,6 +193,7 @@ export function toWire(state: GameState, ids: PageIds, a: Action, genericUnits: 
 export function describeAction(state: GameState, a: Action): string {
   const at = (i: number) => xy(state, i);
   if (a.type === 'end') return 'End turn';
+  if (a.type === 'power') return 'Use the ' + (a.kind === 'scop' ? 'super CO power' : 'CO power') + ' (' + state.co[state.turn].name + ')';
   if (a.type === 'build') return 'Build ' + UNITS[a.unit].name + ' at ' + at(a.at);
   const name = UNITS[state.units[a.from]!.type].name;
   const move = a.to === a.from ? ' at ' + at(a.from) : ' ' + at(a.from) + ' -> ' + at(a.to);

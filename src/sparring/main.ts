@@ -1,7 +1,8 @@
 // Practice board: play the heuristic bot offline in the browser. Bundled into dist/play.html.
 import {
-  CAPTURE_MAX, MAPS, T, TERRAIN, UNITS,
-  applyAction, buildOptions, calcDamage, canCapture, countUnits, dispHp, income, isIndirect, newGame, parseAwbwMap, reach, targetsFrom, xy,
+  CAPTURE_MAX, CO_NAMES, MAPS, T, TERRAIN, UNITS,
+  applyAction, buildOptions, calcDamage, canCapture, canUsePower, countUnits, dispHp, income, isIndirect, newGame, parseAwbwMap,
+  powerPrice, reach, targetsFrom, xy,
 } from '../engine';
 import type { Action, GameMap, GameState } from '../engine';
 import { nextAction } from '../bot/heuristic';
@@ -128,7 +129,11 @@ function render(): void {
 
 function panel(): void {
   for (const p of [0, 1]) {
-    $('n' + p).textContent = (human === p ? 'You' : 'Bot') + ' · ' + countUnits(G, p) + ' units';
+    const co = G.co[p];
+    // The meter is shown in stars; a star gets dearer each time a power is used.
+    const stars = co.scopStars ? ' · ★ ' + (G.meter[p] / (powerPrice(G, p, 'scop') / co.scopStars)).toFixed(1) + '/' + co.scopStars : '';
+    const active = G.power[p] === 'N' ? '' : G.power[p] === 'S' ? ' · SUPER POWER' : ' · POWER';
+    $('n' + p).textContent = (human === p ? 'You' : 'Bot') + (co.modelled ? ' (' + co.name + ')' : '') + ' · ' + countUnits(G, p) + ' units' + stars + active;
     $('f' + p).textContent = G.funds[p].toLocaleString() + ' (+' + income(G, p).toLocaleString() + ')';
   }
   $('day').textContent = 'Day ' + G.day;
@@ -136,6 +141,11 @@ function panel(): void {
   if (G.winner !== null) { b.textContent = G.winner === human ? 'You win!' : 'The bot wins.'; b.style.color = COLORS[G.winner]; }
   else { b.textContent = G.turn === human ? 'Your turn' : 'Bot is thinking…'; b.style.color = COLORS[G.turn]; }
   $<HTMLButtonElement>('end').disabled = G.winner !== null || G.turn !== human;
+  const mine = G.winner === null && G.turn === human;
+  $<HTMLButtonElement>('cop').disabled = !(mine && canUsePower(G, 'cop'));
+  $<HTMLButtonElement>('scop').disabled = !(mine && canUsePower(G, 'scop'));
+  $('cop').style.display = $('scop').style.display = G.co[human].modelled ? '' : 'none';
+  $('weather').textContent = { C: 'Clear', R: 'Rain', S: 'Snow' }[G.weather];
 }
 
 function log(lines: string[], cls?: string): void {
@@ -199,9 +209,9 @@ function pickTile(from: number, cost: Int16Array, to: number): void {
   ui = { mode: 'menu', from, reach: cost, to };
   const items: MenuItem[] = [];
   const canFire = !isIndirect(u.type) || to === from;
-  const targets: Target[] = canFire ? targetsFrom(G, u.type, human, to).map(idx => {
+  const targets: Target[] = canFire ? targetsFrom(G, u.type, human, to, u.ammo).map(idx => {
     const e = G.units[idx]!;
-    const f = (luck: number) => Math.min(100, calcDamage(G, u.type, dispHp(u), e.type, dispHp(e), idx, luck));
+    const f = (luck: number) => Math.min(100, calcDamage(G, u.type, dispHp(u), e.type, dispHp(e), idx, luck, u.ammo, human, e.owner));
     return { idx, lo: f(0), hi: f(9) };
   }) : [];
   if (targets.length) {
@@ -280,7 +290,8 @@ function endTurn(): void {
 function start(map: GameMap): void {
   human = Number($<HTMLSelectElement>('side').value);
   level = $<HTMLSelectElement>('level').value as LevelName;
-  G = newGame(map);
+  const pick = (id: string) => $<HTMLSelectElement>(id).value || null;
+  G = newGame(map, { cos: human === 0 ? [pick('myco'), pick('botco')] : [pick('botco'), pick('myco')] });
   S = Math.max(26, Math.min(48, Math.floor(Math.min(920 / G.w, 660 / G.h))));
   canvas.width = G.w * S; canvas.height = G.h * S;
   $('log').innerHTML = ''; lastBot = null; ui = { mode: 'idle' }; closeMenu();
@@ -297,6 +308,12 @@ $('start').onclick = () => {
   start(mapSelect.value === 'custom' && customMap ? customMap : MAPS[Number(mapSelect.value)] ?? MAPS[0]);
 };
 $('end').onclick = endTurn;
+$('cop').onclick = () => act({ type: 'power', kind: 'cop' });
+$('scop').onclick = () => act({ type: 'power', kind: 'scop' });
+for (const id of ['myco', 'botco']) {
+  const select = $<HTMLSelectElement>(id);
+  for (const name of ['', ...CO_NAMES]) { const o = document.createElement('option'); o.value = name; o.textContent = name || 'No CO'; select.appendChild(o); }
+}
 $('import').onclick = () => {
   $('err').textContent = '';
   try {

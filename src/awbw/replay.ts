@@ -6,12 +6,13 @@
 // It is how the rules are verified, and it is the regression test for every rules change.
 import {
   CAPTURE_MAX, TERRAIN, UNIT, UNITS,
-  applyAction, baseDamage, calcDamage, dispHp, dist, isIndirect, newGame, pathCost, pathTo, removeUnit, targetsFrom, usesPrimary, xy,
+  applyAction, baseDamage, calcDamage, chargeForDamage, dispHp, dist, isIndirect, newGame, pathCost, pathTo, powerPrice, removeUnit,
+  targetsFrom, usesPrimary, xy,
 } from '../engine';
-import type { Action, GameMap, GameState, Rng, Unit } from '../engine';
+import type { Action, GameMap, GameOptions, GameState, Rng, Unit, Weather } from '../engine';
 import { readPosition } from './position';
 import { expandSnapshot } from './snapshot';
-import type { Snapshot } from './snapshot';
+import type { CoRow, Snapshot } from './snapshot';
 
 /**
  * One recorded action and its result. Tiles are indexes (y * width + x); units and players are
@@ -20,9 +21,11 @@ import type { Snapshot } from './snapshot';
 export type ReplayAction =
   | ['M', unit: number, path: number[], fuelAfter: number]
   | ['C', tile: number, captureAfter: number, ownerAfter: number]
-  | ['F', attacker: number, attackerHp: number, attackerAmmo: number, defender: number, defenderHp: number, defenderAmmo: number]
+  | ['F', attacker: number, attackerHp: number, attackerAmmo: number, defender: number, defenderHp: number, defenderAmmo: number,
+      /** Both power meters after the fight, in funds of damage. */ attackerMeter?: number, defenderMeter?: number]
   | ['B', unitName: string, tile: number, unit: number]
-  | ['N', day: number, nextPlayer: number, nextFunds: number, repaired: [unit: number, hp: number][]]
+  | ['N', day: number, nextPlayer: number, nextFunds: number, repaired: [unit: number, hp: number][], weather?: string]
+  | ['P', player: number, power: 'Y' | 'S']
   | ['?', actionName: string];
 
 export interface Replay {
@@ -46,10 +49,10 @@ export interface ReplayReport {
 const MAX_MISMATCH_LINES = 50;
 
 /** Displayed HP values a unit can be left with by an attack, over every luck roll and hidden HP. */
-function outcomes(s: GameState, attType: number, attDisp: number, attAmmo: number, def: Unit, defTile: number): Set<number> {
+function outcomes(s: GameState, attType: number, attDisp: number, attAmmo: number, attOwner: number, def: Unit, defTile: number): Set<number> {
   const out = new Set<number>(), disp = dispHp(def);
   for (let luck = 0; luck <= 9; luck++) {
-    const dmg = calcDamage(s, attType, attDisp, def.type, disp, defTile, luck, attAmmo);
+    const dmg = calcDamage(s, attType, attDisp, def.type, disp, defTile, luck, attAmmo, attOwner, def.owner);
     // The replay only shows displayed HP, so the unit's true HP is anywhere in that band of ten.
     for (let hp = (disp - 1) * 10 + 1; hp <= disp * 10; hp++) out.add(Math.max(0, Math.ceil((hp - dmg) / 10)));
   }
@@ -117,14 +120,14 @@ export function checkReplay(replay: Replay): ReplayReport {
         s.capture[tile] = cap; s.owner[tile] = owner; unit.moved = true;
         if (s.winner !== null) break outer;
       } else if (act[0] === 'F') {
-        const [, attId, attHp, attAmmo, defId, defHp, defAmmo] = act;
+        const [, attId, attHp, attAmmo, defId, defHp, defAmmo, attMeter, defMeter] = act;
         const a = unitOf(attId), d = unitOf(defId);
         if (!a || !d) { report.stopped = label + 'a unit in the attack is not on the board'; break outer; }
         const A = UNITS[a.unit.type], D = UNITS[d.unit.type];
         const who = A.name + ' at ' + xy(s, a.tile) + ' on ' + D.name + ' at ' + xy(s, d.tile);
         tally('attack legal', targetsFrom(s, a.unit.type, a.unit.owner, a.tile, a.unit.ammo).includes(d.tile), () => who);
         const attDisp = dispHp(a.unit), defDisp = dispHp(d.unit);
-        const hits = outcomes(s, a.unit.type, attDisp, a.unit.ammo, d.unit, d.tile);
+        const hits = outcomes(s, a.unit.type, attDisp, a.unit.ammo, a.unit.owner, d.unit, d.tile);
         tally('damage', hits.has(defHp), () => who + ': defender ' + defDisp + ' -> ' + defHp + ' HP, engine allows ' + [...hits].sort((x, y) => x - y).join('/'));
         const attSpent = usesPrimary(a.unit.type, d.unit.type, a.unit.ammo) ? 1 : 0;
         // A destroyed unit is reported with no ammo, so only survivors are compared.
@@ -132,12 +135,20 @@ export function checkReplay(replay: Replay): ReplayReport {
         const counters = defHp > 0 && !isIndirect(a.unit.type) && !isIndirect(d.unit.type) && dist(s, a.tile, d.tile) === 1 &&
           baseDamage(d.unit.type, a.unit.type, d.unit.ammo) > 0;
         if (counters) {
-          const back = outcomes(s, d.unit.type, defHp, d.unit.ammo, a.unit, a.tile);
+          const back = outcomes(s, d.unit.type, defHp, d.unit.ammo, d.unit.owner, a.unit, a.tile);
           tally('counterattack', back.has(attHp), () => who + ': attacker ' + attDisp + ' -> ' + attHp + ' HP, engine allows ' + [...back].sort((x, y) => x - y).join('/'));
           const defSpent = usesPrimary(d.unit.type, a.unit.type, d.unit.ammo) ? 1 : 0;
           if (attHp > 0 || defSpent === 0 || defAmmo > 0) tally('ammo', d.unit.ammo - defSpent === defAmmo, () => who + ': defender ammo engine ' + (d.unit.ammo - defSpent) + ', replay ' + defAmmo);
         } else {
           tally('counterattack', attHp === attDisp, () => who + ': engine expects no counterattack, replay attacker ' + attDisp + ' -> ' + attHp + ' HP');
+        }
+        if (attMeter !== undefined && defMeter !== undefined) {
+          const mine = a.unit.owner, theirs = d.unit.owner;
+          chargeForDamage(s, theirs, mine, d.unit.type, defDisp - defHp);
+          chargeForDamage(s, mine, theirs, a.unit.type, attDisp - attHp);
+          tally('power meter', s.meter[mine] === attMeter && s.meter[theirs] === defMeter,
+            () => who + ': engine ' + s.meter[mine] + ' / ' + s.meter[theirs] + ', replay ' + attMeter + ' / ' + defMeter);
+          s.meter[mine] = attMeter; s.meter[theirs] = defMeter;
         }
         // Take the real result, whatever the dice were.
         if (attHp > 0) a.unit.ammo = attAmmo;
@@ -160,8 +171,10 @@ export function checkReplay(replay: Replay): ReplayReport {
         }
         where.set(id, tile);
       } else if (act[0] === 'N') {
-        const [, day, nextPid, funds, repaired] = act;
+        const [, day, nextPid, funds, repaired, weather] = act;
         applyAction(s, { type: 'end' });
+        // Random weather is the site's dice, so it is taken from the replay.
+        if (weather === 'C' || weather === 'R' || weather === 'S') s.weather = weather;
         tally('turn order', s.turn === side(nextPid) && s.day === day, () => 'engine player ' + s.turn + ' day ' + s.day + ', replay player ' + side(nextPid) + ' day ' + day);
         tally('funds', s.funds[s.turn] === funds, () => 'start of day ' + day + ' for player ' + (s.turn + 1) + ': engine ' + s.funds[s.turn] + ', replay ' + funds);
         s.funds[s.turn] = funds;
@@ -172,6 +185,18 @@ export function checkReplay(replay: Replay): ReplayReport {
           if (dispHp(u.unit) !== hp) u.unit.hp = hp * 10;
         }
         for (const [id, tile] of where) if (!s.units[tile]) where.delete(id);
+      } else if (act[0] === 'P') {
+        const [, pid, kind] = act;
+        const p = side(pid);
+        if (s.co[p].modelled) {
+          const res = applyAction(s, { type: 'power', kind: kind === 'S' ? 'scop' : 'cop' });
+          tally('power', res.ok && p === s.turn, () => s.co[p].name + ': ' + (res.error ?? 'used out of turn'));
+          if (!res.ok) { s.power[p] = kind; s.powerUses[p]++; s.meter[p] = 0; }
+        } else {
+          // A CO whose power is not modelled: record that it is active, and carry on.
+          s.power[p] = kind; s.powerUses[p]++;
+          s.meter[p] = kind === 'S' ? 0 : Math.max(0, s.meter[p] - powerPrice(s, p, 'cop'));
+        }
       } else {
         report.stopped = label + 'the action "' + act[1] + '" is not supported yet';
         break outer;
@@ -214,15 +239,23 @@ export function snapshotFromState(s: GameState, unitIds: Map<number, number>): S
   s.units.forEach((u, i) => {
     if (u) ul.push([unitIds.get(i), u.owner + 1, UNITS[u.type].name, i % s.w, (i / s.w) | 0, dispHp(u), u.fuel, u.moved ? 1 : 0, 'N', u.ammo].join(';'));
   });
+  // Power values are written the way the page holds them: funds of damage times ten.
+  const co: Record<string, CoRow> = {};
+  for (const p of [0, 1]) {
+    const c = s.co[p];
+    co[p + 1] = [c.name, s.meter[p] * 10, s.power[p], powerPrice(s, p, 'cop') * 10, powerPrice(s, p, 'scop') * 10, c.copStars * 90000, c.scopStars * 90000];
+  }
   return {
-    maxX: s.w, maxY: s.h, gameDay: s.day, currentTurn: s.turn + 1, playerKeys: [1, 2],
+    maxX: s.w, maxY: s.h, gameDay: s.day, currentTurn: s.turn + 1, playerKeys: [1, 2], co, weather: s.weather,
     pl: [[1, 1, s.funds[0]], [2, 2, s.funds[1]]], names, grid: rows.join('|') + '|', bl, ul,
   };
 }
 
 /** Plays a game in the engine and records it in the replay format. */
-export function recordGame(map: GameMap, choose: (s: GameState) => Action, opts: { maxDays?: number; rng?: Rng } = {}): Replay {
-  const s = newGame(map), rng = opts.rng ?? Math.random;
+export function recordGame(
+  map: GameMap, choose: (s: GameState) => Action, opts: { maxDays?: number; rng?: Rng } & GameOptions = {},
+): Replay {
+  const s = newGame(map, opts), rng = opts.rng ?? Math.random;
   const idAt = new Map<number, number>();
   let nextId = 1;
   s.units.forEach((u, i) => { if (u) idAt.set(i, nextId++); });
@@ -241,8 +274,12 @@ export function recordGame(map: GameMap, choose: (s: GameState) => Action, opts:
         if (!u) idAt.delete(tile);
         else if (dispHp(u) !== before.get(tile)) repaired.push([id, dispHp(u)]);
       }
-      cur.push(['N', s.day, s.turn + 1, s.funds[s.turn], repaired]);
+      cur.push(['N', s.day, s.turn + 1, s.funds[s.turn], repaired, s.weather as Weather]);
       turns.push([]);
+    } else if (a.type === 'power') {
+      const p = s.turn;
+      if (!applyAction(s, a, rng).ok) throw new Error('The engine refused its own power.');
+      cur.push(['P', p + 1, a.kind === 'scop' ? 'S' : 'Y']);
     } else if (a.type === 'build') {
       if (!applyAction(s, a, rng).ok) throw new Error('The engine refused its own build.');
       idAt.set(a.at, nextId);
@@ -260,7 +297,7 @@ export function recordGame(map: GameMap, choose: (s: GameState) => Action, opts:
       if (a.act === 'capture') cur.push(['C', a.to, s.capture[a.to], s.owner[a.to] + 1]);
       if (a.act === 'attack') {
         const d = s.units[a.target!];
-        cur.push(['F', id, me ? dispHp(me) : 0, me ? me.ammo : 0, targetId, d ? dispHp(d) : 0, d ? d.ammo : 0]);
+        cur.push(['F', id, me ? dispHp(me) : 0, me ? me.ammo : 0, targetId, d ? dispHp(d) : 0, d ? d.ammo : 0, s.meter[s.turn], s.meter[1 - s.turn]]);
         if (!d) idAt.delete(a.target!);
       }
     }
@@ -283,14 +320,16 @@ const r0=await q(0,true),gs=r0.gameState,names=[],ni=s=>{let i=names.indexOf(s);
 let grid='';for(let y=0;y<maxY;y++){const row=[];for(let x=0;x<maxX;x++){const b=buildingsInfo[x]&&buildingsInfo[x][y],t=terrainInfo[x]&&terrainInfo[x][y];row.push(b?'b':(t?ni(t.terrain_name):'_'))}grid+=row.join(' ')+'|'}
 const bl=Object.values(gs.buildings).flatMap(c=>Object.values(c)).map((b,i)=>[b.buildings_x,b.buildings_y,b.terrain_name,P(b.buildings_players_id),b.buildings_capture,i+1].join(';'));
 const ul=Object.values(gs.units).map(u=>[U(u.units_id),P(u.units_players_id),u.units_name,u.units_x,u.units_y,u.units_hit_points,u.units_fuel,0,u.units_carried,u.units_ammo].join(';'));
-const snapshot={maxX,maxY,gameDay:1,currentTurn:1,playerKeys:order.map((p,i)=>i+1),ban:banUnits,pl:order.map((p,i)=>[i+1,i+1,gs.players[p].players_funds]),names,grid,bl,ul};
+const co={};order.forEach((p,i)=>{const x=gs.players[p]||{},y=playersInfo[p];co[i+1]=[y.co_name,+x.players_co_power||0,x.players_co_power_on||'N',+x.players_co_max_power||+y.co_max_power,+x.players_co_max_spower||+y.co_max_spower,+y.co_max_power,+y.co_max_spower]});
+const snapshot={maxX,maxY,gameDay:1,currentTurn:1,playerKeys:order.map((p,i)=>i+1),ban:banUnits,co,weather:(gs.gameWeather&&gs.gameWeather.code)||'C',pl:order.map((p,i)=>[i+1,i+1,gs.players[p].players_funds]),names,grid,bl,ul};
 const out=[];for(let t=0;t<n;t++){let r=r0;if(t){await new Promise(z=>setTimeout(z,500));try{r=await q(t,false)}catch(e){break}}if(!r||!r.actions||!r.actions.length)break;
 out.push(r.actions.map(a=>{a=typeof a==='string'?JSON.parse(a):a;switch(a.action){
 case'Move':return['M',U(a.unit.units_id),a.path.map(p=>tile(p.x,p.y)),a.unit.units_fuel];
 case'Capt':{const b=a.buildingInfo;return['C',tile(b.buildings_x,b.buildings_y),b.buildings_capture,P(b.buildings_players_id)]}
-case'Fire':return['F',U(a.attacker.units_id),a.attacker.units_hit_points,a.attacker.units_ammo,U(a.defender.units_id),a.defender.units_hit_points,a.defender.units_ammo];
+case'Fire':return['F',U(a.attacker.units_id),a.attacker.units_hit_points,a.attacker.units_ammo,U(a.defender.units_id),a.defender.units_hit_points,a.defender.units_ammo,a.copValues?a.copValues.attacker.copValue/10:undefined,a.copValues?a.copValues.defender.copValue/10:undefined];
 case'Build':{const u=a.newUnit;return['B',u.units_name,tile(u.units_x,u.units_y),U(u.units_id)]}
-case'NextTurn':return['N',a.day,P(a.nextPId),a.nextFunds,(a.repaired||[]).map(x=>[U(x.units_id),x.units_hit_points])];
+case'NextTurn':return['N',a.day,P(a.nextPId),a.nextFunds,(a.repaired||[]).map(x=>[U(x.units_id),x.units_hit_points]),a.nextWeather];
+case'Power':return['P',P(a.playerId),a.coPower];
 default:return['?',a.action]}}))}
 return JSON.stringify({snapshot,turns:out})})(${Math.max(1, Math.floor(turns))})`;
 }

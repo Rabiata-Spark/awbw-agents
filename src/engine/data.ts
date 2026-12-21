@@ -1,8 +1,7 @@
 // Static game data: terrain, units and the damage charts.
 //
 // Unit stats, damage values, movement costs and terrain defence come from awbw-data.json, which
-// was read from the live AWBW site (see its "source" and "retrieved" fields). Movement costs are
-// for clear weather only.
+// was read from the live AWBW site (see its "source" and "retrieved" fields).
 import raw from './awbw-data.json';
 
 /** Movement types: the index into a terrain's `cost` array. */
@@ -14,6 +13,9 @@ export const T = {
   CITY: 9, BASE: 10, AIRPORT: 11, PORT: 12, HQ: 13, TOWER: 14, LAB: 15, SILO: 16,
 } as const;
 
+/** 'C' clear, 'R' rain, 'S' snow. These are AWBW's own codes. */
+export type Weather = 'C' | 'R' | 'S';
+
 /** Where a unit lives: decides which properties build, repair and resupply it. */
 export type Domain = 'ground' | 'air' | 'sea';
 
@@ -21,8 +23,10 @@ export interface TerrainInfo {
   name: string;
   /** Defence stars. */
   stars: number;
-  /** Move cost per movement type, in FOOT..PIPERUNNER order; 0 means impassable. */
+  /** Move cost per movement type in clear weather, in FOOT..PIPERUNNER order; 0 means impassable. */
   cost: readonly number[];
+  /** The same, for each weather. */
+  costIn: Readonly<Record<Weather, readonly number[]>>;
   /** Can be captured. */
   prop?: boolean;
   /** Pays funds to its owner each turn. */
@@ -34,25 +38,33 @@ export interface TerrainInfo {
 }
 
 const mc = raw.moveCosts, df = raw.defence;
+type TerrainClass = Exclude<keyof typeof mc, 'order'>;
+const rain = raw.moveCostsRain as Partial<Record<TerrainClass, number[]>>;
+const snow = raw.moveCostsSnow as Record<TerrainClass, number[]>;
+
+function terrain(name: string, stars: number, cls: TerrainClass, extra: Partial<TerrainInfo> = {}): TerrainInfo {
+  const clear = mc[cls];
+  return { name, stars, cost: clear, costIn: { C: clear, R: rain[cls] ?? clear, S: snow[cls] }, ...extra };
+}
 
 export const TERRAIN: readonly TerrainInfo[] = [
-  { name: 'Plain', stars: df.plain, cost: mc.plain },
-  { name: 'Mountain', stars: df.mountain, cost: mc.mountain },
-  { name: 'Wood', stars: df.wood, cost: mc.wood },
-  { name: 'River', stars: df.river, cost: mc.river },
-  { name: 'Road', stars: df.road, cost: mc.road },
-  { name: 'Sea', stars: df.sea, cost: mc.sea },
-  { name: 'Shoal', stars: df.shoal, cost: mc.shoal },
-  { name: 'Reef', stars: df.reef, cost: mc.reef },
-  { name: 'Pipe', stars: df.pipe, cost: mc.pipe },
-  { name: 'City', stars: df.city, cost: mc.property, prop: true, income: true, repair: 'ground' },
-  { name: 'Base', stars: df.base, cost: mc.base, prop: true, income: true, repair: 'ground', build: 'ground' },
-  { name: 'Airport', stars: df.airport, cost: mc.property, prop: true, income: true, repair: 'air', build: 'air' },
-  { name: 'Port', stars: df.port, cost: mc.port, prop: true, income: true, repair: 'sea', build: 'sea' },
-  { name: 'HQ', stars: df.hq, cost: mc.property, prop: true, income: true, repair: 'ground' },
-  { name: 'Com Tower', stars: df.tower, cost: mc.property, prop: true },
-  { name: 'Lab', stars: df.lab, cost: mc.property, prop: true },
-  { name: 'Silo', stars: df.silo, cost: mc.silo },
+  terrain('Plain', df.plain, 'plain'),
+  terrain('Mountain', df.mountain, 'mountain'),
+  terrain('Wood', df.wood, 'wood'),
+  terrain('River', df.river, 'river'),
+  terrain('Road', df.road, 'road'),
+  terrain('Sea', df.sea, 'sea'),
+  terrain('Shoal', df.shoal, 'shoal'),
+  terrain('Reef', df.reef, 'reef'),
+  terrain('Pipe', df.pipe, 'pipe'),
+  terrain('City', df.city, 'property', { prop: true, income: true, repair: 'ground' }),
+  terrain('Base', df.base, 'base', { prop: true, income: true, repair: 'ground', build: 'ground' }),
+  terrain('Airport', df.airport, 'property', { prop: true, income: true, repair: 'air', build: 'air' }),
+  terrain('Port', df.port, 'port', { prop: true, income: true, repair: 'sea', build: 'sea' }),
+  terrain('HQ', df.hq, 'property', { prop: true, income: true, repair: 'ground' }),
+  terrain('Com Tower', df.tower, 'property', { prop: true }),
+  terrain('Lab', df.lab, 'property', { prop: true }),
+  terrain('Silo', df.silo, 'silo'),
 ];
 
 export interface UnitInfo {

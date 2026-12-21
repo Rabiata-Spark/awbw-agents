@@ -1,6 +1,9 @@
 // Game rules: AWBW-style standard play for two players, no fog, no CO effects yet.
 // Pure logic with no I/O, so the same code runs in Node, in the practice page and in the userscript.
 import { CAPTURE_MAX, T, TERRAIN, UNIT_LIMIT, UNITS, baseDamage, usesPrimary } from './data';
+import type { Weather } from './data';
+import { attackPercent, coInfo, defensePercent, moveBonus, powerCost, rangeFor, weatherFor } from './cos';
+import type { CoInfo, PowerState } from './cos';
 import type { GameMap } from './maps';
 
 export interface Unit {
@@ -35,6 +38,19 @@ export interface GameState {
   hadUnits: boolean[];
   /** Unit types that may not be built in this game. */
   banned: Set<number> | null;
+  /** Each player's commanding officer. */
+  co: CoInfo[];
+  /** The power each player has active; it lasts until the start of their next turn. */
+  power: PowerState[];
+  /** Each player's power meter, in funds of damage. */
+  meter: number[];
+  /** How many powers each player has used; every use makes the next one dearer. */
+  powerUses: number[];
+  weather: Weather;
+  /** The weather to return to when a power's weather ends. */
+  baseWeather: Weather;
+  /** The player whose power changed the weather, or -1. It reverts at the start of their next turn. */
+  weatherBy: number;
 }
 
 export interface UnitAction {
@@ -52,7 +68,9 @@ export interface UnitAction {
 }
 export interface BuildAction { type: 'build'; at: number; unit: number }
 export interface EndAction { type: 'end' }
-export type Action = UnitAction | BuildAction | EndAction;
+/** Uses the CO power ('cop') or the super CO power ('scop'). */
+export interface PowerAction { type: 'power'; kind: 'cop' | 'scop' }
+export type Action = UnitAction | BuildAction | PowerAction | EndAction;
 
 export interface ActionResult {
   ok: boolean;
@@ -64,12 +82,24 @@ export interface ActionResult {
 /** Returns a number in [0, 1); used for luck. */
 export type Rng = () => number;
 
-export function newGame(map: GameMap): GameState {
+export interface GameOptions {
+  /** CO name per player; a missing or unknown name plays without CO effects. */
+  cos?: (string | null)[];
+  weather?: Weather;
+}
+
+const coFields = (cos: (string | null | undefined)[] = [], weather: Weather = 'C') => ({
+  co: [coInfo(cos[0]), coInfo(cos[1])], power: ['N', 'N'] as PowerState[], meter: [0, 0], powerUses: [0, 0],
+  weather, baseWeather: weather, weatherBy: -1,
+});
+
+export function newGame(map: GameMap, opts: GameOptions = {}): GameState {
   const n = map.w * map.h;
   const state: GameState = {
     map, w: map.w, h: map.h, terrain: map.terrain, nb: map.nb,
     owner: map.owner.slice(), capture: new Array<number>(n).fill(CAPTURE_MAX), units: new Array<Unit | null>(n).fill(null),
     funds: [0, 0], turn: 0, day: 1, winner: null, hadUnits: [false, false], banned: null,
+    ...coFields(opts.cos, opts.weather),
   };
   // The player moving second starts with one infantry, the usual counter to first-turn advantage.
   const base = state.terrain.findIndex((t, i) => t === T.BASE && state.owner[i] === 1);
@@ -92,13 +122,24 @@ export function makeState(map: GameMap, o: {
   day: number;
   captures?: Record<number, number>;
   banned?: Set<number> | null;
+  /** A CO name, or a full description for a CO this engine does not know. */
+  cos?: (string | CoInfo | null)[];
+  power?: PowerState[];
+  meter?: number[];
+  powerUses?: number[];
+  weather?: Weather;
 }): GameState {
   const n = map.w * map.h;
   const s: GameState = {
     map, w: map.w, h: map.h, terrain: map.terrain, nb: map.nb,
     owner: map.owner.slice(), capture: new Array<number>(n).fill(CAPTURE_MAX), units: new Array<Unit | null>(n).fill(null),
     funds: o.funds.slice(), turn: o.turn, day: o.day, winner: null, hadUnits: [true, true], banned: o.banned ?? null,
+    ...coFields([], o.weather),
   };
+  if (o.cos) s.co = [0, 1].map(p => { const c = o.cos![p]; return typeof c === 'object' && c ? c : coInfo(c); });
+  if (o.power) s.power = o.power.slice();
+  if (o.meter) s.meter = o.meter.slice();
+  if (o.powerUses) s.powerUses = o.powerUses.slice();
   for (const u of o.units) s.units[u.at] = { type: u.type, owner: u.owner, hp: u.hp, fuel: u.fuel, ammo: u.ammo ?? UNITS[u.type].ammo, moved: !!u.moved };
   // A player who has not fielded a unit yet (day 1, nothing built) is not routed for having none.
   s.hadUnits = [0, 1].map(p => o.day > 1 || o.units.some(u => u.owner === p));
@@ -110,6 +151,7 @@ export function clone(s: GameState): GameState {
   return {
     ...s,
     owner: s.owner.slice(), capture: s.capture.slice(), funds: s.funds.slice(), hadUnits: s.hadUnits.slice(),
+    power: s.power.slice(), meter: s.meter.slice(), powerUses: s.powerUses.slice(),
     units: s.units.map(u => (u ? { ...u } : null)),
   };
 }
@@ -119,6 +161,43 @@ export const dist = (s: GameState, a: number, b: number): number =>
   Math.abs((a % s.w) - (b % s.w)) + Math.abs(((a / s.w) | 0) - ((b / s.w) | 0));
 export const xy = (s: GameState, i: number): string => '(' + (i % s.w) + ',' + ((i / s.w) | 0) + ')';
 export const isIndirect = (type: number): boolean => UNITS[type].range[1] > 1;
+
+/** Movement points a unit has this turn: its move (plus any CO bonus), limited by fuel. */
+export function movePoints(s: GameState, u: Unit): number {
+  return Math.min(UNITS[u.type].move + moveBonus(s.co[u.owner], s.power[u.owner], u.type), u.fuel);
+}
+
+/** Attack range [min, max] of a unit type for the given player. */
+export function rangeOf(s: GameState, type: number, owner: number): readonly [number, number] {
+  return rangeFor(s.co[owner], type);
+}
+
+/** Meter charge the player needs for a power right now. */
+export function powerPrice(s: GameState, p: number, kind: 'cop' | 'scop'): number {
+  return powerCost(s.co[p], s.powerUses[p], kind === 'cop' ? 'Y' : 'S');
+}
+
+/** Whether the player to move can use that power now. */
+export function canUsePower(s: GameState, kind: 'cop' | 'scop'): boolean {
+  const p = s.turn;
+  return s.co[p].modelled && s.power[p] === 'N' && s.meter[p] >= powerPrice(s, p, kind);
+}
+
+/** Adds to a player's meter. Nothing charges while their own power is active. */
+function charge(s: GameState, p: number, amount: number): void {
+  if (s.power[p] !== 'N' || !s.co[p].scopStars) return;
+  s.meter[p] = Math.min(powerPrice(s, p, 'scop'), s.meter[p] + amount);
+}
+
+/**
+ * Fills both meters for damage done to `loser`'s unit: the funds value of the displayed HP lost,
+ * in full for the side that lost it and by half for the side that dealt it.
+ */
+export function chargeForDamage(s: GameState, loser: number, dealer: number, unitType: number, hpLost: number): void {
+  const value = UNITS[unitType].cost * hpLost / 10;
+  charge(s, loser, value);
+  charge(s, dealer, value / 2);
+}
 
 export function income(s: GameState, p: number): number {
   let c = 0;
@@ -139,8 +218,9 @@ export function countUnits(s: GameState, p: number): number {
  */
 export function reach(s: GameState, idx: number, prevOut?: number[]): Int16Array {
   const u = s.units[idx]!, U = UNITS[u.type];
+  const w = weatherFor(s.co[u.owner], s.weather);
   const cost = new Int16Array(s.w * s.h).fill(-1);
-  const mp = Math.min(U.move, u.fuel);
+  const mp = movePoints(s, u);
   const buckets: number[][] = [];
   for (let i = 0; i <= mp; i++) buckets.push([]);
   cost[idx] = 0; buckets[0].push(idx);
@@ -150,7 +230,7 @@ export function reach(s: GameState, idx: number, prevOut?: number[]): Int16Array
       const i = bucket[b];
       if (cost[i] !== c) continue;
       for (const j of s.nb[i]) {
-        const tc = TERRAIN[s.terrain[j]].cost[U.mt];
+        const tc = TERRAIN[s.terrain[j]].costIn[w][U.mt];
         if (!tc) continue;
         const o = s.units[j];
         if (o && o.owner !== u.owner) continue;
@@ -183,19 +263,20 @@ export function pathCost(s: GameState, path: number[]): number | null {
   const u = s.units[path[0]];
   if (!u) return null;
   const U = UNITS[u.type];
+  const w = weatherFor(s.co[u.owner], s.weather);
   let total = 0;
   for (let k = 1; k < path.length; k++) {
     const j = path[k];
     if (!s.nb[path[k - 1]].includes(j)) return null;
-    const tc = TERRAIN[s.terrain[j]].cost[U.mt];
+    const tc = TERRAIN[s.terrain[j]].costIn[w][U.mt];
     const o = s.units[j];
     if (!tc || (o && o.owner !== u.owner)) return null;
     total += tc;
   }
-  return total <= Math.min(U.move, u.fuel) ? total : null;
+  return total <= movePoints(s, u) ? total : null;
 }
 
-/** Travel cost from the nearest source for a movement type, ignoring units. Infinity if cut off. */
+/** Travel cost from the nearest source for a movement type in the current weather, ignoring units and COs. Infinity if cut off. */
 export function distMap(s: GameState, mt: number, sources: number[]): number[] {
   const d = new Array<number>(s.w * s.h).fill(Infinity);
   const q: number[] = [];
@@ -203,7 +284,7 @@ export function distMap(s: GameState, mt: number, sources: number[]): number[] {
   for (let k = 0; k < q.length; k++) {
     const i = q[k];
     for (const j of s.nb[i]) {
-      const tc = TERRAIN[s.terrain[j]].cost[mt];
+      const tc = TERRAIN[s.terrain[j]].costIn[s.weather][mt];
       if (!tc) continue;
       if (d[i] + tc < d[j]) { d[j] = d[i] + tc; q.push(j); }
     }
@@ -214,21 +295,24 @@ export function distMap(s: GameState, mt: number, sources: number[]): number[] {
 /**
  * Damage % dealt, given both units' displayed HP (1-10), the defender's tile and a luck roll 0-9.
  * `attAmmo` is the attacker's remaining primary ammo; left out, it is assumed to have some.
+ * `attOwner` and `defOwner` bring in each side's CO and power; left out, no CO effect applies.
  */
 export function calcDamage(
   s: GameState, attType: number, attDisp: number, defType: number, defDisp: number, defIdx: number, luck: number,
-  attAmmo = Infinity,
+  attAmmo = Infinity, attOwner = -1, defOwner = -1,
 ): number {
   const b = baseDamage(attType, defType, attAmmo);
   if (!b) return 0;
   const stars = UNITS[defType].air ? 0 : TERRAIN[s.terrain[defIdx]].stars;
-  const raw = (b + luck) * (attDisp / 10) * (100 - stars * defDisp) / 100;
+  const att = attOwner < 0 ? 100 : attackPercent(s.co[attOwner], s.power[attOwner], attType);
+  const def = defOwner < 0 ? 100 : defensePercent(s.co[defOwner], s.power[defOwner]);
+  const raw = Math.max(0, (b * att / 100 + luck) * (attDisp / 10) * (200 - (def + stars * defDisp)) / 100);
   return Math.floor(Math.ceil(raw * 20 - 1e-9) / 20);
 }
 
 /** Enemy tiles a unit of `type` owned by `owner` (with `ammo` shots left) could attack when standing on `from`. */
 export function targetsFrom(s: GameState, type: number, owner: number, from: number, ammo = Infinity): number[] {
-  const [lo, hi] = UNITS[type].range, out: number[] = [];
+  const [lo, hi] = rangeOf(s, type, owner), out: number[] = [];
   for (let i = 0; i < s.units.length; i++) {
     const e = s.units[i];
     if (!e || e.owner === owner || !baseDamage(type, e.type, ammo)) continue;
@@ -271,6 +355,9 @@ function checkRout(s: GameState, events: string[]): void {
 
 function startTurn(s: GameState, events: string[]): void {
   const p = s.turn;
+  // A power lasts until its owner's next turn; so does the weather it brought.
+  s.power[p] = 'N';
+  if (s.weatherBy === p) { s.weather = s.baseWeather; s.weatherBy = -1; }
   s.funds[p] += income(s, p);
   for (let i = 0; i < s.units.length; i++) {
     const u = s.units[i];
@@ -324,6 +411,25 @@ export function applyAction(s: GameState, a: Action, rng: Rng = Math.random): Ac
     return { ok: true, events };
   }
 
+  if (a.type === 'power') {
+    if (!s.co[me].modelled) return fail('That CO is not modelled.');
+    if (!canUsePower(s, a.kind)) return fail('The power is not ready.');
+    const co = s.co[me], foe = 1 - me, sup = a.kind === 'scop';
+    // The CO power spends its own cost; the super power empties the meter.
+    s.meter[me] = sup ? 0 : s.meter[me] - powerPrice(s, me, 'cop');
+    s.powerUses[me]++;
+    s.power[me] = sup ? 'S' : 'Y';
+    if (co.name === 'Andy') {
+      for (const x of s.units) if (x && x.owner === me) x.hp = Math.min(100, x.hp + (sup ? 50 : 20));
+    } else if (co.name === 'Olaf') {
+      if (sup) for (const x of s.units) if (x && x.owner === foe) x.hp = Math.max(1, x.hp - 20);
+      if (s.weatherBy < 0) s.baseWeather = s.weather;
+      s.weather = 'S'; s.weatherBy = me;
+    }
+    events.push('Player ' + (me + 1) + ' (' + co.name + ') uses the ' + (sup ? 'super CO power' : 'CO power') + '.');
+    return { ok: true, events };
+  }
+
   const u = s.units[a.from];
   if (!u || u.owner !== me || u.moved) return fail('No ready unit there.');
   const U = UNITS[u.type];
@@ -365,18 +471,21 @@ export function applyAction(s: GameState, a: Action, rng: Rng = Math.random): Ac
     }
   } else if (a.act === 'attack') {
     const target = a.target!;
-    const d = s.units[target]!, D = UNITS[d.type];
-    const dmg = calcDamage(s, u.type, dispHp(u), d.type, dispHp(d), target, Math.floor(rng() * 10), u.ammo);
+    const d = s.units[target]!, D = UNITS[d.type], foe = d.owner;
+    const defBefore = dispHp(d), attBefore = dispHp(u);
+    const dmg = calcDamage(s, u.type, attBefore, d.type, defBefore, target, Math.floor(rng() * 10), u.ammo, me, foe);
     if (usesPrimary(u.type, d.type, u.ammo)) u.ammo--;
     d.hp -= dmg;
+    chargeForDamage(s, foe, me, d.type, defBefore - Math.max(0, dispHp(d)));
     let line = who + ' hits ' + D.name + ' at ' + xy(s, target) + ' for ' + dmg + '%';
     if (d.hp <= 0) {
       removeUnit(s, target);
       line += ', destroying it';
     } else if (!isIndirect(u.type) && !isIndirect(d.type) && baseDamage(d.type, u.type, d.ammo)) {
-      const back = calcDamage(s, d.type, dispHp(d), u.type, dispHp(u), a.to, Math.floor(rng() * 10), d.ammo);
+      const back = calcDamage(s, d.type, dispHp(d), u.type, attBefore, a.to, Math.floor(rng() * 10), d.ammo, foe, me);
       if (usesPrimary(d.type, u.type, d.ammo)) d.ammo--;
       u.hp -= back;
+      chargeForDamage(s, me, foe, u.type, attBefore - Math.max(0, dispHp(u)));
       line += '; takes ' + back + '% back';
       if (u.hp <= 0) { removeUnit(s, a.to); line += ' and is destroyed'; }
     }

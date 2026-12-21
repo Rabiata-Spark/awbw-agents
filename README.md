@@ -5,10 +5,11 @@ bot account with a chosen CO and a chosen model (Claude, OpenAI or Gemini). The 
 moves, guided by skills that teach general play, individual COs and team play.
 
 **Status: Phase 1 of 7, in progress.** The foundation works: a rules engine built on data read
-from AWBW and [checked against real games](docs/rules-verification.md), a model-free heuristic
-bot, and the code that reads an AWBW game page and sends moves in the site's own format. That
-path has been played end to end in a live casual game. CO effects, model-driven agents, account
-management and the skills are not built yet. See the [roadmap](docs/roadmap.md).
+from AWBW and [checked against real games and AWBW's own calculator](docs/rules-verification.md),
+with Andy, Olaf and Max, their powers and weather; a model-free heuristic bot; and the code that
+reads an AWBW game page and sends moves in the site's own format. That path has been played end
+to end in a live casual game. Model-driven agents, account management and the skills are not
+built yet. See the [roadmap](docs/roadmap.md).
 
 This project is unofficial. It is not affiliated with or endorsed by AWBW, Nintendo or
 Intelligent Systems.
@@ -28,7 +29,7 @@ first. In short:
 
 | Path | What it is |
 | --- | --- |
-| `src/engine` | Rules engine: movement, damage, ammo, capture, income, repairs, fuel, win conditions, for all 25 units. |
+| `src/engine` | Rules engine: movement, damage, ammo, capture, income, repairs, fuel, weather, COs and powers, for all 25 units. |
 | `src/bot` | The heuristic bot. It will be the agents' fallback and the baseline they must beat. |
 | `src/awbw` | Translation between an AWBW game page and the engine, in both directions, and the replay checker. |
 | `src/userscript` | A userscript that plays the heuristic bot's turn on an AWBW game page. |
@@ -56,8 +57,11 @@ npm run check-replay -- replay.json   # compare the engine with a recorded AWBW 
 
 ## Known limits
 
-- No CO effects or powers, no fog and no weather. On AWBW the site computes the real results, so
-  this affects the bot's judgement, not the legality of its moves.
+- Only Andy, Olaf and Max are modelled. Any other CO plays as if it had no abilities, apart from
+  the bonus every CO gets during a power. On AWBW the site computes the real results, so this
+  affects the bot's judgement, not the legality of its moves.
+- No fog. Weather changes only by Olaf's powers; random weather is read from AWBW but not rolled
+  offline.
 - Loading and unloading, joining, supplying, hiding and the Black Bomb's explosion are not
   implemented. Transports and Black Bombs can be fought but not built.
 - Two-player games only.
