@@ -13,6 +13,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSyn
 import { createServer } from 'node:http';
 import type { IncomingMessage, Server, ServerResponse } from 'node:http';
 import { extname, join, resolve } from 'node:path';
+import { parseEnv } from 'node:util';
 import { CO_NAMES } from '../engine';
 import { agentConfigProblem, parseAgentConfig } from '../agent/config';
 
@@ -33,21 +34,33 @@ const TYPES: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.j
 const slug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 const accountKey = (name: string) => name.toUpperCase().replace(/[^A-Z0-9]+/g, '_');
 
-/** Reads .env as name -> value without putting anything into this process's environment. */
+/**
+ * Reads .env as name -> value without putting anything into this process's environment. It uses
+ * Node's own reader, the same one the agent processes load the file with, so both see one value.
+ */
 export function readEnvFile(path: string): Map<string, string> {
-  const out = new Map<string, string>();
-  if (!existsSync(path)) return out;
-  for (const line of readFileSync(path, 'utf8').split(/\r?\n/)) {
-    const m = /^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$/.exec(line);
-    if (m && !line.trim().startsWith('#')) out.set(m[1], m[2].trim().replace(/^(["'])(.*)\1$/, '$2'));
+  return new Map(existsSync(path) ? Object.entries(parseEnv(readFileSync(path, 'utf8'))).map(([k, v]) => [k, v ?? '']) : []);
+}
+
+/**
+ * How a value is written in .env, or null if the file cannot hold it. The format has no way to
+ * escape a quote, so the value goes between whichever quotes it does not contain, and each form
+ * is read back to make sure that nothing changes on the way.
+ */
+export function envValue(value: string): string | null {
+  if (/^[^\s#"'`\\]*$/.test(value)) return value;
+  for (const quote of ["'", '`', '"']) {
+    const text = quote + value + quote;
+    if (!value.includes(quote) && parseEnv('V=' + text).V === value) return text;
   }
-  return out;
+  return null;
 }
 
 /** Sets one name in .env, keeping every other line as it is. An empty value clears it. */
 export function writeEnvValue(path: string, name: string, value: string): void {
+  const safe = envValue(value);
+  if (safe === null) throw new Error('.env cannot hold that value for ' + name + '.');
   const lines = existsSync(path) ? readFileSync(path, 'utf8').split(/\r?\n/) : [];
-  const safe = /[\s#"'\\]/.test(value) ? '"' + value.replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"' : value;
   const at = lines.findIndex(l => new RegExp('^\\s*' + name + '\\s*=').test(l));
   if (at >= 0) lines[at] = name + '=' + safe; else { if (lines.length && lines[lines.length - 1] !== '') lines.push(''); lines.push(name + '=' + safe); }
   writeFileSync(path, lines.join('\n').replace(/\n*$/, '\n'), { mode: 0o600 });
@@ -198,6 +211,7 @@ export function createApp(options: AppOptions): Server & { runs: Map<string, Run
       const body = await readBody(req), name = String(body.name ?? ''), value = String(body.value ?? '');
       if (!SECRET_NAME.test(name)) return send(res, 400, { error: 'That is not a name this app can store.' });
       if (/[\r\n]/.test(value) || value.length > 500) return send(res, 400, { error: 'The value must be one line of at most 500 characters.' });
+      if (envValue(value) === null) return send(res, 400, { error: 'The .env file cannot hold this value because of the mix of quote marks in it (\' " `). Choose one with fewer kinds.' });
       writeEnvValue(envPath, name, value);
       return send(res, 200, { ok: true, name, set: !!value });
     }
@@ -247,9 +261,16 @@ export function createApp(options: AppOptions): Server & { runs: Map<string, Run
   }
 
   const server = createServer((req, res) => {
-    const url = new URL(req.url ?? '/', 'http://x');
-    if (url.pathname.startsWith('/api/')) {
-      api(req, res, url.pathname.slice(5).split('/').filter(Boolean).map(decodeURIComponent), url.searchParams)
+    // Anyone can send a malformed address, signed in or not. It must not take the app down.
+    let url: URL, apiPath: string[] | null;
+    try {
+      url = new URL(req.url ?? '/', 'http://x');
+      apiPath = url.pathname.startsWith('/api/') ? url.pathname.slice(5).split('/').filter(Boolean).map(decodeURIComponent) : null;
+    } catch {
+      return send(res, 400, { error: 'That address could not be read.' });
+    }
+    if (apiPath) {
+      api(req, res, apiPath, url.searchParams)
         // The reason stays in the server's own log; the visitor gets a plain sentence.
         .catch(e => { console.error('Request failed:', e); send(res, 400, { error: 'That request could not be read. It may be too large or not valid JSON.' }); });
       return;

@@ -5,6 +5,7 @@ import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { parseEnv } from 'node:util';
 import { createApp, readEnvFile, writeEnvValue } from '../src/app/server';
 
 const SECRET = ['not', 'a', 'real', 'value', '123'].join('-');
@@ -66,6 +67,35 @@ test('secrets are written to .env, other lines are kept, and odd names and value
     assert.equal(env.get('OTHER'), 'keep me');
     writeEnvValue(join(h.root, '.env'), 'OPENAI_API_KEY', 'replaced');
     assert.equal(readFileSync(join(h.root, '.env'), 'utf8').match(/OPENAI_API_KEY/g)!.length, 1, 'a name is replaced, not repeated');
+  } finally { h.close(); }
+});
+
+test('a password reaches the agent exactly as it was typed, whatever characters it has', async () => {
+  const h = await harness();
+  const path = join(h.root, '.env'), name = 'AWBW_MAX_PASSWORD';
+  // The agent process reads the file with Node's own reader, so that is the one that must agree.
+  const asAgent = () => parseEnv(readFileSync(path, 'utf8'))[name];
+  try {
+    for (const value of ['plain', 'pa ss#word', 'qu"ote', "apos'trophe", 'back\\slash', 'c:\\new', 'both"and\'', 'tick`"', ' edges ', '"quoted"', 'a=b$c', '#start']) {
+      assert.equal((await h.call('/api/secrets', 'POST', { name, value })).status, 200, value);
+      assert.equal(asAgent(), value, 'the agent reads ' + value);
+      assert.equal(readEnvFile(path).get(name), value, 'the app reads ' + value);
+      assert.equal(readEnvFile(path).get('OTHER'), 'keep me', 'the other lines are untouched');
+    }
+    const refused = await h.call('/api/secrets', 'POST', { name, value: 'all"three\'kinds`' });
+    assert.equal(refused.status, 400, 'a value the file cannot hold is refused, not mangled');
+    assert.match(refused.json.error, /quote/);
+    assert.equal(asAgent(), '#start', 'and the old one stays');
+    await h.call('/api/secrets', 'POST', { name, value: '' });
+    assert.equal(readEnvFile(path).get(name) || '', '', 'an empty value clears it');
+  } finally { h.close(); }
+});
+
+test('an address that cannot be read is refused and the app keeps running', async () => {
+  const h = await harness('open sesame');
+  try {
+    for (const path of ['/api/%ZZ', '/api/agents/%E0%A4%A', '//']) assert.equal((await h.call(path)).status, 400, path);
+    assert.equal((await h.call('/')).status, 200, 'still running');
   } finally { h.close(); }
 });
 
