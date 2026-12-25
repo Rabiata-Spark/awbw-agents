@@ -9,10 +9,10 @@
 // in with AWBW_MAX_USERNAME and AWBW_MAX_PASSWORD. Model keys come from .env too.
 //
 // It refuses to play unless the account is marked on AWBW as a bot/automated account, and it
-// refuses league, live-queue and tournament games. See docs/responsible-use.md.
+// refuses to join or play league, live-queue and tournament games. See docs/responsible-use.md.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { AwbwClient } from '../awbw';
+import { AwbwClient, joinGame, notForBots } from '../awbw';
 import { TERRAIN, UNITS, dispHp, hasWon } from '../engine';
 import { createAgent, createProvider, loadAgentConfig, playTurn } from '../agent';
 import type { Usage } from '../agent';
@@ -52,20 +52,14 @@ if (!(await client.isMarkedAsBot())) {
 }
 
 if (args.includes('--join')) {
-  const { countries, html } = await client.joinOptions(gameId);
-  if (!countries.length) fail('Game ' + gameId + ' has no free seat to join. It may be full, started, or need a password.');
-  if (/type=["']?password/i.test(html)) fail('Game ' + gameId + ' asks for a password. Join it from a browser signed in to the bot account.');
-  const coId = (await client.coIds())[config.co];
-  if (!coId) fail('AWBW has no CO called ' + config.co + '.');
-  await client.join(gameId, countries[0].id, coId);
-  console.log(stamp() + ' Asked to join game ' + gameId + ' as ' + config.co + ' (' + countries[0].name + '). Check the game on AWBW.');
+  const country = await joinGame(client, gameId, config.co).catch(e => fail(e instanceof Error ? e.message : String(e)));
+  console.log(stamp() + ' Asked to join game ' + gameId + ' as ' + config.co + ' (' + country + '). Check the game on AWBW.');
   process.exit(0);
 }
 
 const session = await LiveSession.open(client, gameId).catch(e => fail(e instanceof Error ? e.message : String(e)));
-if (/^(GL |live league|live queue)|tournament|league/i.test(session.name)) {
-  fail('"' + session.name + '" looks like a league, live-queue or tournament game. AWBW does not allow bots in those.');
-}
+const refusal = notForBots(session.name);
+if (refusal) fail(refusal);
 if (session.co.toLowerCase() !== config.co.toLowerCase()) {
   fail('The account joined this game as ' + session.co + ', but ' + config.name + ' is set up to play ' + config.co + '.');
 }

@@ -33,6 +33,11 @@ function json<T>(html: string, name: string): T {
   }
 }
 
+/** The game's name, from the title of its page; empty if the page is not a game's. */
+export function gameTitle(html: string): string {
+  return (/<title>\s*Game - (.*?) - AWBW\s*<\/title>/.exec(html)?.[1] ?? '').trim();
+}
+
 /** Reads the game variables out of a game page's HTML. */
 export function parseGamePage(html: string): LivePage {
   if (declared(html, 'unitsInfo') === undefined) {
@@ -46,7 +51,7 @@ export function parseGamePage(html: string): LivePage {
   const weather = weatherAt < 0 ? null : /code:\s*["'](\w+)["']/.exec(html.slice(weatherAt, weatherAt + 300));
   return {
     gameId: json<number>(html, 'gameId'),
-    name: (/<title>\s*Game - (.*?) - AWBW\s*<\/title>/.exec(html)?.[1] ?? '').trim(),
+    name: gameTitle(html),
     maxX: json<number>(html, 'maxX'),
     maxY: json<number>(html, 'maxY'),
     playerKeys: Object.keys(playersInfo),
@@ -138,13 +143,18 @@ export class AwbwClient implements AwbwConnection {
     return parseGamePage(await res.text());
   }
 
+  /** A game's name. Unlike gamePage, this also works for a game that is still waiting for players. */
+  async gameName(gameId: number): Promise<string> {
+    return gameTitle(await (await this.request('/game.php?games_id=' + gameId)).text());
+  }
+
   /** Whether AWBW shows this account as a bot/automated account. */
   async isMarkedAsBot(): Promise<boolean> {
     const html = await (await this.request('/profile.php?username=' + encodeURIComponent(this.username))).text();
     return /Automated Account/i.test(html);
   }
 
-  /** The join form for a game: the countries still free and the game's name. */
+  /** The join form for a game: the countries still free, and the page itself. */
   async joinOptions(gameId: number): Promise<{ countries: { id: string; name: string }[]; html: string }> {
     const html = await (await this.request('/join.php?games_id=' + gameId)).text();
     const select = /<select[^>]*name=["']?countries_id["']?[^>]*>([\s\S]*?)<\/select>/i.exec(html)?.[1] ?? '';

@@ -115,7 +115,7 @@ npm run play -- agents/max.json --game 1783000 --once    # play one turn and sto
   `AWBW_<ACCOUNT>_PASSWORD`, where `<ACCOUNT>` is the agent's `account`, or its name if it has none.
   The password is used once to sign in and is never logged or shown to the model.
 - **It refuses to play** unless AWBW shows the account as a bot/automated account, and it refuses
-  games whose name marks them as league, live-queue or tournament games.
+  to join or play games whose name marks them as league, live-queue or tournament games.
 - **It checks every action twice.** The rules engine checks it first, so AWBW is never sent a
   move it would refuse. Then AWBW's answer is read, and the real result of each attack is taken
   from it.

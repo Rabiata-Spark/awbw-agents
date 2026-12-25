@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { MAPS, T, UNITS, allied, applyAction, dispHp, finishMap, newGame, visibleTo } from '../src/engine';
 import type { Action, GameMap, GameOptions, GameState, Rng } from '../src/engine';
 import { nextAction } from '../src/bot/heuristic';
-import { expandSnapshot, parseGamePage, readPosition, snapshotFromState } from '../src/awbw';
+import { expandSnapshot, gameTitle, joinGame, notForBots, parseGamePage, readPosition, snapshotFromState } from '../src/awbw';
 import type { AwbwConnection, LivePage, ServerReply, WireMessage } from '../src/awbw';
 import { botScript, callReply, createAgent, parseAgentConfig, playTurn, scriptedProvider } from '../src/agent';
 import { LiveSession } from '../src/agent/live';
@@ -175,6 +175,31 @@ test('a game page\'s HTML is read into the game variables', () => {
   assert.equal(page.unitsInfo['900']!.units_name, 'Infantry');
   assert.throws(() => parseGamePage('<html><form><input name="password"></form></html>'), /sign-in page/);
   assert.throws(() => parseGamePage('<html>nothing here</html>'), /does not look like an AWBW game page/);
+});
+
+test('a bot never takes a seat in a league, live-queue or tournament game', async () => {
+  const joined: [number, string, number][] = [];
+  const awbw = (name: string, html = '') => ({
+    gameName: async () => name,
+    joinOptions: async () => ({ countries: [{ id: '4', name: 'Green Earth' }, { id: '5', name: 'Black Hole' }], html }),
+    coIds: async () => ({ Max: 7 }),
+    join: async (gameId: number, countryId: string, coId: number) => { joined.push([gameId, countryId, coId]); },
+  });
+  for (const name of ['GL STD [T2]: a vs b', 'Live League 12', 'live queue game', 'Spring Tournament R1', 'My league night']) {
+    assert.ok(notForBots(name), name);
+    await assert.rejects(joinGame(awbw(name), 1, 'Max'), /AWBW does not allow bots/, name);
+  }
+  await assert.rejects(joinGame(awbw(''), 1, 'Max'), /Could not read the name/, 'an unreadable name is not taken as permission');
+  await assert.rejects(joinGame(awbw('Friends', '<input type="password">'), 1, 'Max'), /asks for a password/);
+  await assert.rejects(joinGame(awbw('Friends'), 1, 'Nobody'), /no CO called Nobody/);
+  assert.deepEqual(joined, [], 'nothing was joined so far');
+  assert.equal(await joinGame(awbw('100 game played required'), 1, 'Max'), 'Green Earth');
+  assert.deepEqual(joined, [[1, '4', 7]]);
+});
+
+test('the name of a game that is still waiting for players can be read', () => {
+  assert.equal(gameTitle('<html><head>\n<title>Game - 100 game played required - AWBW  \n</title></head><body>Waiting for game to start ...</body></html>'), '100 game played required');
+  assert.equal(gameTitle('<title>Join Game - AWBW  \n</title>'), '');
 });
 
 test('an agent plays a live game turn after turn, and its copy of the board never drifts from the server\'s', async () => {
