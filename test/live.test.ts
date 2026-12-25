@@ -23,6 +23,8 @@ class FakeAwbw implements AwbwConnection {
   pagesServed = 0;
   sent: WireMessage[] = [];
   ended = '';
+  /** How many of the next actions to refuse, whatever they are. */
+  refuse = 0;
 
   constructor(map: GameMap = MAPS[1], cos: (string | null)[] = ['Max', 'Andy'], private readonly viewer = 0, private readonly rng: Rng = rngFrom(3), opts: GameOptions & { fog?: boolean } = {}) {
     this.real = newGame(map, { ...opts, cos });
@@ -79,6 +81,7 @@ class FakeAwbw implements AwbwConnection {
 
   async send(_gameId: number, m: WireMessage): Promise<ServerReply> {
     this.sent.push(m);
+    if (this.refuse > 0) { this.refuse--; throw new Error('AWBW refused the action: not now'); }
     const s = this.real, mover = s.turn;
     assert.equal((m.attacker as { playerID?: number } | undefined)?.playerID ?? m.playerID, mover + 1, 'messages carry the mover\'s player id');
     let a: Action;
@@ -243,6 +246,49 @@ test('an action AWBW refuses is reported, and the board is read again', async ()
   assert.equal(awbw.pagesServed, pages + 1);
   assert.equal(s.funds[0], 0, 'the local copy now has the real funds');
   assert.equal(s.units[base], null);
+});
+
+test('when AWBW refuses everything the turn stops after a few tries instead of asking again and again', async () => {
+  const down = { name: 'openai', model: 'x', start() { throw new Error('the model is down'); } } as never;
+  for (const provider of ['bot', 'model'] as const) {
+    const awbw = new FakeAwbw();
+    const session = await LiveSession.open(awbw, 1);
+    const agent = createAgent(parseAgentConfig({ name: 'Max', co: 'Max', provider: 'scripted' }), provider === 'bot' ? down : scriptedProvider(botScript(session)));
+    awbw.refuse = Infinity;
+    const pages = awbw.pagesServed;
+    const report = await playTurn(agent, session);
+    assert.equal(report.endedBy, 'stalled', provider);
+    assert.match(report.reason ?? '', /3 actions in a row.*AWBW refused the action: not now/, provider);
+    assert.equal(awbw.sent.length, 3, provider + ': three refusals are enough');
+    assert.equal(awbw.pagesServed - pages, 3, provider + ': one page read for each');
+    assert.ok(report.steps <= 3, provider + ': the model is not paid to keep trying (' + report.steps + ' requests)');
+  }
+});
+
+test('a model that sends many actions at once is also stopped after three refusals', async () => {
+  const awbw = new FakeAwbw();
+  const session = await LiveSession.open(awbw, 1);
+  const end = callReply('end_turn');
+  const many = { ...end, toolCalls: Array.from({ length: 12 }, (_, i) => ({ ...end.toolCalls[0], id: 'c' + i })) };
+  const agent = createAgent(parseAgentConfig({ name: 'Max', co: 'Max', provider: 'scripted' }), scriptedProvider(() => many));
+  awbw.refuse = Infinity;
+  const report = await playTurn(agent, session);
+  assert.equal(report.endedBy, 'stalled');
+  assert.equal(awbw.sent.length, 3);
+});
+
+test('a refusal or two does not stop an agent: it carries on and ends its turn', async () => {
+  const awbw = new FakeAwbw();
+  const session = await LiveSession.open(awbw, 1);
+  const agent = createAgent(parseAgentConfig({ name: 'Max', co: 'Max', provider: 'scripted' }), scriptedProvider(botScript(session)));
+  for (let turn = 0; turn < 3; turn++) {
+    awbw.refuse = 2; // never three in a row, but six in all
+    const report = await playTurn(agent, session);
+    assert.notEqual(report.endedBy, 'stalled', report.reason);
+    assert.notEqual(session.state.turn, session.me, 'the turn was ended');
+    awbw.playOpponent();
+    await session.refresh();
+  }
 });
 
 test('a move the rules do not allow is never sent to AWBW', async () => {

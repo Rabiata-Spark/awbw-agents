@@ -1,8 +1,9 @@
 // An agent, and the loop that plays one of its turns.
 //
 // The loop gives the model the board, runs the tools it calls, and feeds the results back until it
-// ends the turn. It always finishes: when the model errors, stalls, refuses or runs past a limit,
-// the built-in bot plays whatever is left of the turn.
+// ends the turn. When the model errors, stalls, refuses or runs past a limit, the built-in bot
+// plays whatever is left of the turn. Only when the site itself keeps refusing actions is the turn
+// left open, because repeating them would load the site and cost model requests for nothing.
 import { nextAction } from '../bot/heuristic';
 import type { AgentConfig } from './config';
 import { buildSystemPrompt } from './prompt';
@@ -37,12 +38,14 @@ export type TurnEnd =
   /** The model won the game mid-turn. */
   | 'won'
   /** The built-in bot finished the turn; `reason` says why. */
-  | 'fallback';
+  | 'fallback'
+  /** Nobody could: the site kept refusing actions, so the turn is still open. `reason` says why. */
+  | 'stalled';
 
 export interface TurnReport {
   day: number;
   endedBy: TurnEnd;
-  /** Why the built-in bot took over, when it did. */
+  /** Why the built-in bot took over, or why the turn was left open. */
   reason?: string;
   /** Requests made to the model. */
   steps: number;
@@ -106,8 +109,9 @@ export async function playTurn(agent: Agent, session: Session, hooks: TurnHooks 
           if (outcome.note !== undefined) agent.note = outcome.note;
           if (outcome.isError) report.rejected++;
           else if (ACTION_TOOLS.has(call.name)) report.actions.push(call.name + ' ' + JSON.stringify(call.input));
+          if (session.stalled) break;
         }
-        if (!myTurn()) break;
+        if (!myTurn() || session.stalled) break;
 
         if (reply.stop === 'refusal') { report.reason = 'the model declined to continue'; break; }
         if (reply.stop === 'max_tokens') { report.reason = 'the model ran out of output tokens mid-reply'; break; }
@@ -134,10 +138,14 @@ export async function playTurn(agent: Agent, session: Session, hooks: TurnHooks 
     report.endedBy = 'model';
     report.reason = undefined;
   } else {
-    // Finish the turn with the built-in bot so the game always moves on.
-    for (let guard = 0; myTurn() && guard < 500; guard++) {
-      if (!(await session.apply(nextAction(s, agent.config.fallback))).ok) await session.apply({ type: 'end' });
+    // Finish the turn with the built-in bot so the game moves on.
+    for (let guard = 0; myTurn() && !session.stalled && guard < 500; guard++) {
+      if (!(await session.apply(nextAction(s, agent.config.fallback))).ok && !session.stalled) await session.apply({ type: 'end' });
       report.fallbackActions++;
+    }
+    if (myTurn()) {
+      report.endedBy = 'stalled';
+      report.reason = session.stalled ?? 'the built-in bot could not end the turn';
     }
   }
   return report;

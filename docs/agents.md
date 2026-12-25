@@ -28,7 +28,7 @@ keeps the cost of a turn from growing as the game goes on.
 | `note` | Save the plan for next turn. |
 | `end_turn` | End the turn. |
 
-## The turn always finishes
+## How a turn is finished
 
 A model can fail in many ways, and a game on AWBW has a clock. So when any of these happens, the
 built-in bot plays whatever is left of the turn and ends it:
@@ -38,6 +38,11 @@ built-in bot plays whatever is left of the turn and ends it:
 - the model declines to continue, or its reply is cut off;
 - the turn reaches `maxStepsPerTurn` model requests;
 - the game reaches `maxTokensPerGame`. From then on the bot plays alone and the model is not called.
+
+There is one exception. When AWBW itself refuses three actions in a row, or does not answer them,
+the agent stops and leaves the turn open. Trying again would only repeat the refusals, load the
+site and pay the model for nothing. `npm run play` then says why and exits with an error; look at
+the game on AWBW before starting the agent again.
 
 Every turn returns a report saying how it ended and why, how many requests and tokens it used, and
 which calls the rules rejected.

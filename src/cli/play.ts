@@ -164,12 +164,19 @@ for (;;) {
   const sofar = byModel[modelName] ?? { input: 0, output: 0, cachedInput: 0 };
   byModel[modelName] = { input: sofar.input + report.usage.input, output: sofar.output + report.usage.output, cachedInput: sofar.cachedInput + report.usage.cachedInput };
   turns.push({ day: report.day, actions: report.actions.length, requests: report.steps, input: report.usage.input, cached: report.usage.cachedInput, output: report.usage.output, rejected: report.rejected, finishedBy: report.endedBy });
-  save('Finished day ' + report.day);
-  console.log(stamp() + ' Day ' + report.day + ' done: ' + report.actions.length + ' actions in ' + report.steps + ' requests, ' +
+  save(report.endedBy === 'stalled' ? 'Stopped on day ' + report.day + ': ' + report.reason : 'Finished day ' + report.day);
+  console.log(stamp() + ' Day ' + report.day + (report.endedBy === 'stalled' ? ' not finished: ' : ' done: ') + report.actions.length + ' actions in ' + report.steps + ' requests, ' +
     (report.usage.input + report.usage.output) + ' tokens (' + report.usage.cachedInput + ' cached)' +
     (report.rejected ? ', ' + report.rejected + ' rejected calls' : '') +
     (report.endedBy === 'fallback' ? '. The built-in bot finished the turn: ' + report.reason : '') + '.');
   if (verbose) for (const line of report.commentary) console.log('    "' + line.replace(/\s+/g, ' ').slice(0, 300) + '"');
+  // Refusals are also what a game that has just ended looks like; the top of the loop reports that.
+  if (report.endedBy === 'stalled' && !session.ended) {
+    // The turn is still open. Asking again would repeat the same refusals and pay the model for them.
+    client.close();
+    fail(stamp() + ' ' + config.name + ' has stopped, and its turn is still open. ' + report.reason +
+      '\nLook at game ' + gameId + ' on AWBW, then start the agent again. It picks up where it left off.');
+  }
   if (once) break;
   // Make sure the local copy matches AWBW before waiting for the next turn.
   if (s.winner === null) await session.refresh().catch(() => undefined);

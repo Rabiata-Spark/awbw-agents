@@ -18,6 +18,11 @@ export interface GameSession {
   tileOf(id: number): number | undefined;
   /** Performs an action for the player to move. */
   apply(action: Action): Promise<ActionResult>;
+  /**
+   * Set once the site has refused so many actions in a row that going on would only repeat them:
+   * a sentence saying what happened. A local game never sets it.
+   */
+  readonly stalled?: string | null;
   /** What the other players have done since this player last asked. Asking clears it. */
   takeNews(player: number): string[];
   /** Where this player's team leaves each other messages, or null if it has no team mates. */

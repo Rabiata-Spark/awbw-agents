@@ -16,6 +16,9 @@ import type { GameSession } from './session';
 import { FileChannel } from './teamchat';
 import type { TeamChannel } from './teamchat';
 
+/** Refusals in a row after which a game is left alone. One or two can happen when the board has changed. */
+const MAX_REFUSALS = 3;
+
 interface Seen {
   units: Map<number, { type: number; owner: number; hp: number; tile: number }>;
   owner: number[];
@@ -47,6 +50,9 @@ export class LiveSession implements GameSession {
   private before: Seen | null = null;
 
   private channel: TeamChannel | null = null;
+  /** Actions AWBW has refused, or not answered, since it last accepted one. */
+  private refusals = 0;
+  private lastRefusal = '';
 
   private constructor(private readonly conn: AwbwConnection, readonly gameId: number, page: LivePage, private readonly stateDir: string) {
     const pos = readPosition(page);
@@ -69,6 +75,10 @@ export class LiveSession implements GameSession {
     if (player !== this.me || !hasTeamMates(this.state, player)) return null;
     this.channel ??= new FileChannel(join(this.stateDir, 'team-' + this.gameId + '-' + this.state.team[player] + '.json'));
     return this.channel;
+  }
+
+  get stalled(): string | null {
+    return this.refusals < MAX_REFUSALS ? null : 'AWBW did not accept ' + this.refusals + ' actions in a row. The last answer was: ' + this.lastRefusal;
   }
 
   get name(): string { return this.page.name; }
@@ -132,10 +142,13 @@ export class LiveSession implements GameSession {
     try {
       reply = await this.conn.send(this.gameId, wire);
     } catch (e) {
+      this.refusals++;
+      this.lastRefusal = e instanceof Error ? e.message : String(e);
       // Whatever went wrong, find out where the game really stands before going on.
       await this.refresh().catch(() => undefined);
-      return { ok: false, error: e instanceof Error ? e.message : String(e), events: [] };
+      return { ok: false, error: this.lastRefusal, events: [] };
     }
+    this.refusals = 0;
 
     if (a.type === 'end') {
       await this.refresh();

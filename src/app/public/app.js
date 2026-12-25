@@ -152,7 +152,7 @@ function paneBody(agent) {
   const rows = turns.slice().reverse().map(t => {
     const fresh = el('span', { class: 'bar' }), cached = el('span', { class: 'bar cached' });
     fresh.style.width = Math.max(1, Math.round((t.input - t.cached + t.output) / most * 120)) + 'px'; cached.style.width = Math.round(t.cached / most * 120) + 'px';
-    return el('tr', {}, el('td', { class: 'num', text: t.day }), el('td', { class: 'num', text: t.actions }), el('td', { class: 'num', text: t.requests }), el('td', { class: 'num', text: count(t.input + t.output) }), el('td', {}, fresh, cached), el('td', { text: t.finishedBy === 'fallback' ? 'built-in bot finished' : t.rejected ? t.rejected + ' refused' : '' }));
+    return el('tr', {}, el('td', { class: 'num', text: t.day }), el('td', { class: 'num', text: t.actions }), el('td', { class: 'num', text: t.requests }), el('td', { class: 'num', text: count(t.input + t.output) }), el('td', {}, fresh, cached), el('td', { text: t.finishedBy === 'fallback' ? 'built-in bot finished' : t.finishedBy === 'stalled' ? 'stopped: AWBW refused' : t.rejected ? t.rejected + ' refused' : '' }));
   });
   return [head, el('table', { class: 'ledger' }, el('thead', {}, el('tr', {}, ['Day', 'Actions', 'Requests', 'Tokens', 'New / cached', ''].map((h, i) => el('th', { scope: 'col', class: i < 4 ? 'num' : '', text: h })))), el('tbody', {}, rows))];
 }
